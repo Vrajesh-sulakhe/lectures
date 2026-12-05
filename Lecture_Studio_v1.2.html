@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lecture Studio v1.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Hind:wght@400;500;600&family=Noto+Sans+Kannada:wght@400;600&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<style>
+/* VOICE: devotional, calm, scholarly — a speaker's study, not an app store.
+   IDEA: a temple library of palm-leaf bundles: each lecture is a bound leaf, shelved by subject or speaker.
+   PICTURE: the working shelves themselves, and a full-screen slide deck lit like a lamp on a dark altar.
+   COLOUR and TYPE: white ground, saffron fields, lotus-pink accent, deep peacock ink; Rozha One titles, Hind text, Tiro Devanagari for ślokas, Noto Sans Kannada.
+   LAYOUT: one band of shelves with a facet rail; lecture page = deck strip on top, transcript below; presenter fills the screen. */
+:root{color-scheme:light;--bg:#f4f7fc;--panel:#ffffff;--ink:#14213d;--mut:#5b6b86;--line:#dbe3f0;--saf:#0e9fb8;--saf2:#e3f6fa;--pink:#6d5ce8;--pink2:#ecebfd;--hd1:#3b49c9;--hd2:#0ea5b7;--shadow:0 6px 24px rgba(30,50,110,.08)}
+:root[data-mode=dark]{color-scheme:dark;--bg:#0a1120;--panel:#121b2e;--ink:#e6edf8;--mut:#94a5c1;--line:#22314d;--saf:#22d3ee;--saf2:#0f2c3a;--pink:#a78bfa;--pink2:#241d45;--hd1:#1e2a78;--hd2:#0b6e86;--shadow:0 6px 24px rgba(0,0,0,.35)}
+:root[data-mode=bright]{color-scheme:light;--bg:#ffffff;--panel:#f2f8ff;--ink:#000a1f;--mut:#2c3a55;--line:#9fb3d1;--saf:#0050e6;--saf2:#dbe8ff;--pink:#7a2ff0;--pink2:#efe5ff;--hd1:#0040d6;--hd2:#00a0c8;--shadow:0 4px 14px rgba(0,40,140,.15)}
+.modes{display:flex;background:rgba(255,255,255,.16);border-radius:22px;padding:3px}.modes button{border:0;background:none;color:#fff;border-radius:20px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:13px;min-height:36px}.modes button.on{background:#fff;color:var(--hd1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Hind,"Noto Sans Kannada",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Rozha One",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:14px;padding:12px max(4vw,16px);background:linear-gradient(110deg,var(--hd1),var(--hd2));color:#fff;flex-wrap:wrap;box-shadow:var(--shadow)}
+.top h1{font-size:30px}.top .sub{font-size:13px;opacity:.9}
+.tabs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:0;border-radius:22px;padding:9px 16px;background:rgba(255,255,255,.18);color:#fff;font-weight:600;cursor:pointer;min-height:44px}
+.tab.on{background:#fff;color:var(--hd1)}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px)}
+.lib{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px}
+@media(max-width:820px){.lib{grid-template-columns:1fr}}
+.rail{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;align-self:start}
+.seg{display:flex;background:var(--saf2);border-radius:22px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;border-radius:20px;padding:8px;cursor:pointer;font-weight:600;min-height:40px}
+.seg button.on{background:var(--saf);color:#fff}
+.facet{display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:8px 10px;border-radius:10px;cursor:pointer;text-align:left}
+.facet:hover{background:var(--saf2)}.facet.on{background:var(--pink2);color:var(--pink);font-weight:600}
+.facet span:last-child{color:var(--mut);font-size:13px}
+.search{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;margin-bottom:16px}
+.shelf{margin-bottom:28px}.shelf h2{font-size:26px;margin-bottom:10px;display:flex;align-items:baseline;gap:10px}.shelf h2 small{font:500 14px Hind,sans-serif;color:var(--mut)}
+.leaves{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.leaf{box-shadow:var(--shadow);position:relative;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px 16px 14px 26px;cursor:pointer;min-height:132px;transition:transform .15s}
+.leaf:hover{transform:translateY(-2px)}
+.leaf::before{content:"";position:absolute;left:10px;top:14px;bottom:14px;width:4px;border-radius:2px;background:linear-gradient(var(--saf),var(--pink))}
+.leaf h3{font-size:19px;margin-bottom:6px}.leaf .m{font-size:13px;color:var(--mut)}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:1px 9px;background:var(--saf2);color:var(--saf);margin:6px 6px 0 0}
+.chip.p{background:var(--pink2);color:var(--pink)}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:40px 20px;text-align:center;color:var(--mut)}
+.form{max-width:860px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 18px}
+.form .w{grid-column:1/-1}.form label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.form input,.form select,.form textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+.form textarea{min-height:240px;font-size:14px;line-height:1.5}
+@media(max-width:600px){.form{grid-template-columns:1fr}}
+.how{background:var(--saf2);border-radius:12px;padding:10px 14px;font-size:14px}
+.btn{border:0;border-radius:24px;padding:11px 20px;background:var(--saf);color:#fff;font-weight:600;cursor:pointer;min-height:44px}
+.btn.g{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.btn.pk{background:var(--pink)}
+.btn:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.prog{margin-top:14px;font-size:14px;color:var(--mut);white-space:pre-wrap}
+.lhead{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}.lhead h2{font-size:clamp(28px,4vw,44px)}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px}
+.thumb{flex:none;width:240px;aspect-ratio:16/9;scroll-snap-align:start;border-radius:10px;overflow:hidden;border:1px solid var(--line);cursor:pointer;position:relative;background:#111c44}
+.thumb .sl-wrap{pointer-events:none}
+.thumb b{position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.45);border-radius:6px;padding:0 6px}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px}@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.box{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}.box h3{font-size:20px;margin-bottom:8px}
+.tr p{margin:0 0 10px}.tr a{color:var(--saf);font-weight:600;text-decoration:none;font-size:13px;margin-right:6px}
+.tr{max-height:520px;overflow:auto}
+/* slide design (960x540 canvas, scaled) */
+.sl{width:960px;height:540px;position:relative;overflow:hidden;color:#fff;background:radial-gradient(circle at 78% 18%,#1e3a8a 0,#111c44 55%,#0a1120 100%);padding:54px 64px;font-family:Hind,"Noto Sans Kannada",sans-serif}
+.sl::after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#22d3ee,#a78bfa)}
+.sl .k{font-size:15px;letter-spacing:.02em;color:#7dd3fc;font-weight:600;margin-bottom:10px}
+.sl h4{font-family:"Rozha One",serif;font-weight:400;font-size:44px;line-height:1.08;margin:0 0 22px;color:#fff}
+.sl ul{margin:0;padding-left:26px;font-size:25px;line-height:1.42}.sl li{margin-bottom:10px}.sl li::marker{color:#22d3ee}
+.sl.title{display:flex;flex-direction:column;justify-content:center;background:linear-gradient(135deg,#4f46e5 0,#06b6d4 100%)}
+.sl.title h4{font-size:58px}.sl.title .meta{font-size:22px;opacity:.95}
+.sl.section{display:flex;flex-direction:column;justify-content:center;background:#eef5ff;color:#14213d}.sl.section h4{color:#14213d;font-size:54px}.sl.section .k{color:#4f46e5}
+.sl .dev{font-family:"Tiro Devanagari Sanskrit",serif;font-size:30px;line-height:1.5;color:#a5f3fc;white-space:pre-line;margin-bottom:12px}
+.sl .iast{font-style:italic;font-size:19px;color:#c7d2fe;white-space:pre-line;margin-bottom:12px}
+.sl .trn{font-size:22px;line-height:1.4}.sl .hin{font-family:"Tiro Devanagari Sanskrit",serif;font-size:20px;color:#ddd6fe;margin-top:8px}
+.sl .q{font-family:"Rozha One",serif;font-size:36px;line-height:1.25}
+/* presenter */
+.pres{position:fixed;inset:0;background:#060b16;z-index:50;display:none;flex-direction:column}
+.pres.on{display:flex}
+.pbar{display:flex;align-items:center;gap:10px;padding:8px 14px;color:#c7d2fe;font-size:14px;flex-wrap:wrap}
+.pbar .sp{flex:1}.pbar button{border:1px solid rgba(255,255,255,.25);background:none;color:#fff;border-radius:18px;padding:7px 14px;cursor:pointer;min-height:40px}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.notes{background:#0f1a33;color:#e6edf8;padding:12px 18px;font-size:16px;max-height:28vh;overflow:auto;display:none}.notes.on{display:block}
+.dlg{position:fixed;inset:0;background:rgba(5,22,26,.6);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}.dlg.on{display:flex}
+.dlg .in{background:var(--bg);border-radius:16px;width:min(720px,100%);padding:20px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1e2a78;color:#fff;padding:10px 16px;border-radius:10px;z-index:70;display:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}.tools .btn{padding:9px 16px}
+.out{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);margin-bottom:18px;white-space:pre-wrap}
+.chat{border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:18px;display:flex;flex-direction:column;max-height:560px}
+.chat .log{overflow:auto;padding:14px;flex:1}.msg{margin:0 0 12px;padding:10px 14px;border-radius:14px;white-space:pre-wrap;max-width:88%}
+.msg.u{background:var(--saf);color:#fff;margin-left:auto}.msg.a{background:var(--bg);border:1px solid var(--line)}
+.chat form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}.chat input{flex:1;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+.vcard{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);margin-bottom:12px}
+.vcard .dv{font-family:"Tiro Devanagari Sanskrit",serif;font-size:22px;line-height:1.6;white-space:pre-line;color:var(--saf)}
+.vcard .ia{font-style:italic;color:var(--mut);white-space:pre-line}
+.pick{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);margin-bottom:6px;cursor:pointer}
+.pick input{width:20px;height:20px;margin-top:3px;flex:none}
+.sl.sz-s ul{font-size:21px}.sl.sz-l ul{font-size:29px}.sl.sz-s h4{font-size:38px}.sl.sz-l h4{font-size:50px}
+.sl.th-lotus{background:linear-gradient(150deg,#0b3b4f 0,#0e7490 60%,#22d3ee 140%);color:#fff}.sl.th-lotus .k{color:#cffafe}.sl.th-lotus .dev{color:#ecfeff}
+.sl.th-light{background:#ffffff;color:#14213d}.sl.th-light h4{color:#14213d}.sl.th-light .k{color:#4f46e5}.sl.th-light .dev{color:#0e7490}.sl.th-light .iast{color:#5b6b86}.sl.th-light .hin{color:#6d28d9}.sl.th-light li::marker{color:#0ea5b7}
+.sl.th-classic{background:linear-gradient(160deg,#1a1440 0,#2e1f6b 100%)}.sl.th-classic .k{color:#c4b5fd}
+.sl.bg-saffron{background:#4f46e5;color:#fff}.sl.bg-lotus{background:#7c3aed;color:#fff}.sl.bg-peacock{background:#0e7490;color:#fff}.sl.bg-dark{background:#060b16;color:#fff}.sl.bg-light{background:#eef5ff;color:#14213d}
+.sl.bg-saffron h4,.sl.bg-lotus h4,.sl.bg-peacock h4,.sl.bg-dark h4{color:#fff}.sl.bg-light h4{color:#14213d}.sl.bg-saffron .k,.sl.bg-lotus .k,.sl.bg-peacock .k{color:#e0f2fe}.sl.bg-light .k{color:#4f46e5}.sl.bg-light .dev{color:#0e7490}.sl.bg-light .iast{color:#5b6b86}
+.sl .two{display:grid;grid-template-columns:1fr 1fr;gap:30px}.sl .imgbox{display:flex;align-items:flex-start;justify-content:center}.sl .simg{max-width:100%;max-height:340px;border-radius:10px;object-fit:contain}
+.sl.full{padding:0}.sl.full .simg{width:100%;height:100%;max-height:none;border-radius:0;object-fit:cover}.sl.full .cap{position:absolute;left:0;right:0;bottom:10px;padding:20px 50px;background:linear-gradient(transparent,rgba(0,0,0,.65))}.sl.full .cap h4{font-size:36px;margin:0}
+.sl .ph{border:3px dashed rgba(255,255,255,.4);border-radius:12px;padding:60px 20px;text-align:center;font-size:20px;opacity:.8;width:100%}.sl.full .ph{height:100%;display:flex;align-items:center;justify-content:center}
+.sl .qh{font-size:20px;margin-top:20px;color:#7dd3fc}
+.sl [contenteditable]{outline:1px dashed transparent;border-radius:4px;min-height:1em;cursor:text}.sl [contenteditable]:hover{outline-color:rgba(125,211,252,.7)}.sl [contenteditable]:focus{outline:2px solid #22d3ee;background:rgba(255,255,255,.06)}
+.sl [contenteditable]:empty::before{content:"Click to type";opacity:.45}
+.edbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.edbar select{padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:44px}
+.ed{display:grid;grid-template-columns:190px minmax(0,1fr) 240px;gap:16px}@media(max-width:1000px){.ed{grid-template-columns:1fr}.edl{display:flex;overflow-x:auto;max-height:none!important}.et{flex:none;width:170px}}
+.edl{max-height:78vh;overflow:auto;padding-right:4px}.et{display:flex;gap:6px;align-items:flex-start;margin-bottom:8px;cursor:pointer;border-radius:8px;padding:4px;border:2px solid transparent}.et.on{border-color:var(--saf)}.et span{font-size:12px;color:var(--mut);width:18px}
+.et .mini{width:150px;height:84px;overflow:hidden;border-radius:6px;border:1px solid var(--line)}.et .mw{transform:scale(.15625);transform-origin:0 0;width:960px;height:540px;pointer-events:none}
+.edc .stage2{position:relative;width:100%}.edc .stage2>.sl{transform-origin:0 0;box-shadow:0 8px 30px rgba(0,0,0,.25)}.hint{font-size:13px;color:var(--mut)}
+.ednotes{width:100%;min-height:110px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:15px}.nl{font-size:13px;font-weight:600;color:var(--mut)}
+.edr{display:flex;flex-direction:column;gap:6px}.edr label{font-size:13px;font-weight:600;color:var(--mut);margin-top:8px}.edr select,.edr input{padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:15px}
+.edr .btn{padding:8px 12px;min-height:38px}.seg2{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}.seg2 button{flex:1;border:0;background:var(--bg);padding:8px;cursor:pointer}.seg2 button.on{background:var(--saf);color:#fff}
+.sw{display:flex;flex-wrap:wrap;gap:6px}.sw button{border:2px solid var(--line);border-radius:10px;padding:6px 8px;font-size:12px;cursor:pointer;background:var(--bg)}.sw button.on{border-color:var(--ink)}
+.sw .b-saffron{background:#4f46e5;color:#fff}.sw .b-lotus{background:#7c3aed;color:#fff}.sw .b-peacock{background:#0e7490;color:#fff}.sw .b-dark{background:#060b16;color:#fff}.sw .b-light{background:#eef5ff;color:#14213d}
+@media(prefers-reduced-motion:reduce){.leaf{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>Lecture Studio</h1><div class="sub">ISKCON lectures — paste a YouTube link, get the transcript and a slide deck · Gemini 3.8 Flash · saved in your Google Drive folder</div></div>
+  <div class="modes" role="group" aria-label="Colour mode"><button data-mode="light">Light</button><button data-mode="dark">Dark</button><button data-mode="bright">Bright</button></div>
+  <nav class="tabs"><button class="tab on" data-v="lib">Library</button><button class="tab" data-v="new">New lecture</button><button class="tab" data-v="talk">Prepare a talk</button><button class="tab" data-v="verses">Verses</button><button class="tab" data-v="settings">Settings</button></nav>
+</header>
+<main id="app" class="band"><p class="empty">Opening your library…</p></main>
+<section class="pres" id="pres" aria-label="Presenter">
+  <div class="pbar"><b id="pTitle"></b><span class="sp"></span><span id="pNum"></span>
+    <button id="pPrev">‹ Prev</button><button id="pNext">Next ›</button><button id="pNotes">Notes</button><button id="pFull">Full screen</button><button id="pYt">Video at this point</button><button id="pClose">Close</button></div>
+  <div class="stage" id="stage"></div><div class="notes" id="pNotesBox"></div>
+</section>
+<div class="dlg" id="dlg"><div class="in" id="dlgIn"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SUBJECTS=["Bhagavad-gītā","Śrīmad-Bhāgavatam","Caitanya-caritāmṛta","Nectar of Devotion","Nectar of Instruction","Īśopaniṣad","Holy Name & Japa","Sādhana & Vaiṣṇava etiquette","Kṛṣṇa's pastimes","Festivals","Śrīla Prabhupāda","Ācāryas & saints","Vedic philosophy","Family & daily life"];
+let db=null,user=null,uid=null,sample=null,libRef=null,DL=null,AS=null;let L=[];let view="lib",group="subject",facet="",q="",cur=null,curT=null;
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",3200)};
+const fmtT=s=>{s=Math.max(0,Math.round(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+const ytId=u=>{const m=String(u||"").match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:""};
+const ytUrl=(id,t)=>"https://www.youtube.com/watch?v="+encodeURIComponent(id)+(t?"&t="+Math.round(t)+"s":"");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+
+/* ---------- transcript cleaning (YouTube "Show transcript" copy) ---------- */
+function parseTranscript(raw){const lines=String(raw).replace(/\r/g,"").split("\n").map(s=>s.trim()).filter(Boolean);const segs=[];let t=null;
+  const ts=/^((\d{1,2}):)?(\d{1,2}):(\d{2})$/;
+  for(const ln of lines){const m=ln.match(ts);const m2=ln.match(/^((\d{1,2}):)?(\d{1,2}):(\d{2})\s+(.*)$/);
+    if(m){t=(+m[2]||0)*3600+(+m[3])*60+(+m[4]);continue}
+    if(m2){t=(+m2[2]||0)*3600+(+m2[3])*60+(+m2[4]);segs.push({t,x:m2[5]});continue}
+    if(/^\d+ (seconds?|minutes?|hours?)(, \d+ (seconds?|minutes?))*$/i.test(ln))continue;
+    segs.push({t,x:ln})}
+  const paras=[];let p=null;
+  for(const s of segs){const x=s.x.replace(/\[(music|applause|laughter)\]/gi,"").replace(/\s+/g," ").trim();if(!x)continue;
+    if(!p||(s.t!=null&&p.t!=null&&s.t-p.t>=50&&/[.?!।]$/.test(p.x))||p.x.length>900){p={t:s.t,x:""};paras.push(p)}p.x+=(p.x?" ":"")+x}
+  return paras}
+const trText=paras=>paras.map(p=>(p.t!=null?"["+fmtT(p.t)+"] ":"")+p.x).join("\n");
+
+/* ---------- storage: private to you (data/users/<you>/…) ---------- */
+/* ---------- colour mode: light / dark / bright ---------- */
+function setMode(m){document.documentElement.dataset.mode=m;try{localStorage.setItem("ls-mode",m)}catch(e){}document.querySelectorAll("[data-mode]").forEach(b=>{if(b.tagName==="BUTTON")b.classList.toggle("on",b.dataset.mode===m)})}
+setMode((()=>{try{return localStorage.getItem("ls-mode")}catch(e){return null}})()||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+document.querySelector(".modes").addEventListener("click",e=>{const b=e.target.closest("button[data-mode]");if(b)setMode(b.dataset.mode)});
+/* ---------- local engine: settings, Gemini, Google Drive folder store ---------- */
+const CFG={key:"",model:"gemini-3.8-flash"};try{Object.assign(CFG,JSON.parse(localStorage.getItem("ls-cfg")||"{}"))}catch(e){}if(/^gemini-2\./.test(CFG.model))CFG.model="gemini-3.8-flash";
+const saveCfg=()=>{try{localStorage.setItem("ls-cfg",JSON.stringify(CFG))}catch(e){}};
+const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open("lecture-studio",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async get(k){try{const d=await this.open();return await new Promise(r=>{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined)})}catch(e){return undefined}},
+  async set(k,v){const d=await this.open();await new Promise((r,j)=>{const x=d.transaction("kv","readwrite");x.objectStore("kv").put(v,k);x.oncomplete=()=>r();x.onerror=()=>j(x.error)})},
+  async del(k){const d=await this.open();await new Promise(r=>{const x=d.transaction("kv","readwrite");x.objectStore("kv").delete(k);x.oncomplete=()=>r();x.onerror=()=>r()})},
+  async keys(){const d=await this.open();return await new Promise(r=>{const q=d.transaction("kv").objectStore("kv").getAllKeys();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})}};
+function parseLoose(text){let s=String(text||"").trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();try{return JSON.parse(s)}catch(e){const a=s.indexOf("{"),b=s.lastIndexOf("}");if(a>=0&&b>a)return JSON.parse(s.slice(a,b+1));throw new Error("Gemini's answer was not valid JSON — try again")}}
+const isG3=()=>/^gemini-3/.test(CFG.model);
+function countUse(){try{const k="ls-use-"+today();const n=(+localStorage.getItem(k)||0)+1;localStorage.setItem(k,n);return n}catch(e){return 0}}
+const usedToday=()=>{try{return +localStorage.getItem("ls-use-"+today())||0}catch(e){return 0}};
+async function gem(contents,{json=false,think="medium",signal}={}){if(!CFG.key)throw new Error("Add your Gemini API key in Settings first");
+  /* Gemini 3.x: no temperature/top_p/top_k (deprecated); thinking level low|medium|high; up to 65,536 output tokens; video uses low media resolution by default */
+  const gc={maxOutputTokens:65536};if(json)gc.responseMimeType="application/json";if(isG3())gc.thinkingConfig={thinkingLevel:think};
+  let r,j;countUse();try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(CFG.model)}:generateContent?key=${encodeURIComponent(CFG.key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents,generationConfig:gc}),signal});j=await r.json()}catch(e){throw new Error("Could not reach Gemini — check the internet connection")}
+  if(!r.ok){const m=(j&&j.error&&j.error.message)||("HTTP "+r.status);throw new Error(/API key/i.test(m)?"Gemini rejected the API key — check it in Settings":r.status===429?"Gemini limit reached — free keys allow only a few requests per minute and per day for "+CFG.model+". Wait, or switch to Flash-Lite in Settings.":/not found|not supported/i.test(m)?"The model "+CFG.model+" is not available for this key — choose another model in Settings":m)}
+  const c=j.candidates&&j.candidates[0];const text=((c&&c.content&&c.content.parts)||[]).filter(x=>!x.thought).map(x=>x.text||"").join("");
+  if(!text)throw new Error("Gemini gave no answer ("+((c&&c.finishReason)||(j.promptFeedback&&j.promptFeedback.blockReason)||"empty")+")");
+  if(c&&c.finishReason==="MAX_TOKENS"&&json)throw Object.assign(new Error("answer was cut off (too long)"),{cut:true});return text}
+const SAMPLE=async(input,opts={})=>{const contents=typeof input==="string"?[{role:"user",parts:[{text:input}]}]:input.map(m=>({role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]}));const text=await gem(contents,{think:"low"});opts.onText&&opts.onText({text});return {text}};
+SAMPLE.json=async(p,o={})=>parseLoose(await gem([{role:"user",parts:[{text:p}]}],{json:true,think:o.modelTier==="quick"?"low":"medium"}));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const safe=s=>String(s||"untitled").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim().slice(0,70)||"untitled";
+/* Store: lectures as JSON files in <Drive folder>/Lecture Studio/<Subject>/<Speaker>/, or in this browser if no folder is linked */
+const ST={root:null,base:null,files:{},map:new Map(),pend:{},verses:[],subs:[],needPerm:false,mode:"pc"};
+async function stNotify(){L=[...ST.map.values()].map(x=>({...x}));L.loaded=true;if(cur){const n=L.find(x=>x.id===cur.id);if(n)cur=n}ST.subs.forEach(f=>f());render()}
+async function dirOf(parts,create){let d=ST.base;for(const p of parts)d=await d.getDirectoryHandle(p,{create});return d}
+async function stLoad(){ST.map.clear();ST.files={};
+  if(ST.base){const walk=async(d,parts)=>{for await(const [n,h] of d.entries()){if(h.kind==="directory"&&parts.length<3)await walk(h,[...parts,n]);else if(h.kind==="file"&&/\.json$/i.test(n)&&!n.startsWith("_")){try{const o=JSON.parse(await (await h.getFile()).text());if(o&&o.id&&o.title!=null){ST.map.set(o.id,o);ST.files[o.id]={parts,name:n}}}catch(e){}}}};await walk(ST.base,[]);
+    try{const vf=await ST.base.getFileHandle("_verses.json");ST.verses=JSON.parse(await (await vf.getFile()).text())||[]}catch(e){ST.verses=[]}}
+  else{for(const k of await IDB.keys())if(String(k).startsWith("lec:")){const o=await IDB.get(k);if(o&&o.id)ST.map.set(o.id,o)}ST.verses=(await IDB.get("verses"))||[]}
+  stNotify()}
+async function stPut(o){if(ST.pend[o.id]){o.paras=ST.pend[o.id];delete ST.pend[o.id]}else if(!o.paras&&ST.map.get(o.id)&&ST.map.get(o.id).paras)o.paras=ST.map.get(o.id).paras;
+  if(ST.base){const parts=[safe(o.subject),safe(o.speaker)],name=safe((o.date||"")+" "+o.title)+" ["+o.id+"].json";const d=await dirOf(parts,true);const fh=await d.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(JSON.stringify(o,null,1));await w.close();
+    const old=ST.files[o.id];if(old&&(old.name!==name||old.parts.join("/")!==parts.join("/"))){try{await (await dirOf(old.parts,false)).removeEntry(old.name)}catch(e){}}ST.files[o.id]={parts,name}}
+  else await IDB.set("lec:"+o.id,o);ST.map.set(o.id,o);stNotify()}
+async function stDel(id){if(ST.base){const f=ST.files[id];if(f){try{await (await dirOf(f.parts,false)).removeEntry(f.name)}catch(e){}delete ST.files[id]}}else await IDB.del("lec:"+id);ST.map.delete(id);stNotify()}
+async function stVerses(){if(ST.base){const fh=await ST.base.getFileHandle("_verses.json",{create:true});const w=await fh.createWritable();await w.write(JSON.stringify(ST.verses,null,1));await w.close()}else await IDB.set("verses",ST.verses);ST.subs.forEach(f=>f())}
+/* thin adapters so the rest of the app keeps one shape */
+libRef={doc(id){id=id||newId();return {id,set:async d=>stPut({id,...d}),update:async d=>{const o=ST.map.get(id);if(!o)throw new Error("not found");await stPut({...o,...JSON.parse(JSON.stringify(d))})},delete:async()=>stDel(id),get:async()=>{const o=ST.map.get(id);return {exists:!!o,data:()=>o}}}}};
+const trRef=id=>({set:async d=>{const o=ST.map.get(id);if(o)await stPut({...o,paras:d.paras});else ST.pend[id]=d.paras},get:async()=>{const o=ST.map.get(id);return {exists:!!(o&&o.paras),data:()=>({paras:(o&&o.paras)||[]})}},delete:async()=>{}});
+const VERSES={onSnapshot(next){const f=()=>next({docs:ST.verses.map(v=>({id:v.id,data:()=>v}))});ST.subs.push(f);f();return()=>{}},doc(id){id=id||newId();return {set:async v=>{ST.verses.unshift({...v,id});await stVerses()},delete:async()=>{ST.verses=ST.verses.filter(v=>v.id!==id);await stVerses()}}}};
+const DLx={save:async({filename,data})=>{if(ST.base&&cur){try{const d=await dirOf([safe(cur.subject),safe(cur.speaker)],true);const fh=await d.getFileHandle(filename,{create:true});const w=await fh.createWritable();await w.write(data);await w.close();toast("Saved in Drive folder: "+safe(cur.subject)+" › "+safe(cur.speaker)+" › "+filename)}catch(e){}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}};
+const ASx={upload:async blob=>{const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});return {id:"",url}}};
+async function linkFolder(){if(!window.showDirectoryPicker){toast("Use Chrome or Edge on Windows to link a folder");return}
+  try{const h=await window.showDirectoryPicker({id:"lecture-studio",mode:"readwrite"});await useFolder(h,true)}catch(e){if(e.name!=="AbortError")toast(e.message)}}
+async function useFolder(h,fresh){ST.root=h;ST.base=h.name==="Lecture Studio"?h:await h.getDirectoryHandle("Lecture Studio",{create:true});ST.mode="drive";ST.needPerm=false;await IDB.set("dir",h);
+  if(fresh){const local=[];for(const k of await IDB.keys())if(String(k).startsWith("lec:"))local.push(await IDB.get(k));await stLoad();for(const o of local)if(o&&!ST.map.has(o.id))await stPut(o);if(local.length)toast(local.length+" lecture(s) from this PC copied into the Drive folder")}else await stLoad()}
+async function allowFolder(){const h=await IDB.get("dir");if(!h)return;try{if((await h.requestPermission({mode:"readwrite"}))==="granted")await useFolder(h,false)}catch(e){toast(e.message)}}
+async function boot(){db=true;uid="local";sample=CFG.key?SAMPLE:null;DL=DLx;AS=ASx;
+  const h=await IDB.get("dir");if(h){try{if((await h.queryPermission({mode:"readwrite"}))==="granted"){await useFolder(h,false);return}ST.needPerm=true}catch(e){ST.needPerm=true}}
+  await stLoad()}
+window.addEventListener("focus",()=>{if(ST.base&&view==="lib")stLoad()});
+
+/* ---------- views ---------- */
+function render(){_render();if(typeof ST!=="undefined"&&view!=="edit"){const A=$("#app");const b=(ST.needPerm||(!CFG.key&&view!=="settings"))?document.createElement("div"):null;if(b){b.innerHTML=ST.needPerm?`<div class="how" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px"><b>Allow access to your Google Drive folder</b><span style="flex:1">The browser asks once each time you open the app.</span><button class="btn" data-act="allow">Allow access</button></div>`:`<div class="how" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px"><b>Add your free Gemini API key</b><span style="flex:1">Needed to read YouTube videos and build slides.</span><button class="btn" data-v="settings">Open Settings</button></div>`;A.prepend(b.firstChild)}}}
+function _render(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.v===(view==="lec"||view==="edit"?"lib":view)));
+  const A=$("#app");
+  if(!db||!uid){A.innerHTML=`<div class="empty"><h2>Starting…</h2></div>`;return}
+  if(L.err){A.innerHTML=`<div class="empty">The library could not be opened (${esc(L.err)}). Reopen the page in a moment.</div>`;return}
+  const ban0=ST.needPerm?`<div class="how" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px"><b>Allow access to your Google Drive folder</b><span style="flex:1">The browser asks once each time you open the app.</span><button class="btn" data-act="allow">Allow access</button></div>`:(!CFG.key&&view!=="settings"?`<div class="how" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px"><b>Add your Gemini API key</b><span style="flex:1">Needed to read YouTube videos and build slides.</span><button class="btn" data-v="settings">Open Settings</button></div>`:"");
+  if(view==="settings"){vSettings(A);return}
+  if(view==="edit"&&ED)return vEdit(A);if(view==="new")return vNew(A);if(view==="talk")return vTalk(A);if(view==="verses")return vVerses(A);if(view==="lec"&&cur)return vLec(A);vLib(A)}
+function vLib(A){const key=group==="subject"?"subject":"speaker";const all=L.filter(x=>!q||[x.title,x.speaker,x.subject,x.summary].join(" ").toLowerCase().includes(q));
+  const counts={};L.forEach(x=>counts[x[key]||"—"]=(counts[x[key]||"—"]||0)+1);const facets=Object.keys(counts).sort();
+  const shown=all.filter(x=>!facet||(x[key]||"—")===facet);const groups={};shown.forEach(x=>(groups[x[key]||"—"]??=[]).push(x));
+  A.innerHTML=`<div class="lib"><aside class="rail"><div class="seg"><button data-g="subject" class="${group==="subject"?"on":""}">By subject</button><button data-g="speaker" class="${group==="speaker"?"on":""}">By speaker</button></div>
+    <button class="facet ${facet?"":"on"}" data-f=""><span>All lectures</span><span>${L.length}</span></button>${facets.map(f=>`<button class="facet ${facet===f?"on":""}" data-f="${esc(f)}"><span>${esc(f)}</span><span>${counts[f]}</span></button>`).join("")}</aside>
+    <section><input class="search" id="q" placeholder="Search title, speaker, subject or summary" value="${esc(q)}">
+    ${!L.loaded?`<p class="empty">${L.slow?"The library is taking longer than usual to load…":"Opening your library…"}</p>`:!L.length?`<div class="empty"><h2>Your shelves are empty</h2><p>Add your first lecture: paste a YouTube link and the studio fetches the transcript and builds a detailed slide deck.</p><button class="btn" data-v="new">Add a lecture</button></div>`:
+    !shown.length?`<p class="empty">Nothing matches.</p>`:Object.keys(groups).sort().map(g=>`<div class="shelf"><h2>${esc(g)}<small>${groups[g].length} lecture${groups[g].length>1?"s":""}</small></h2><div class="leaves">${groups[g].sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>`<button class="leaf" data-o="${esc(x.id)}"><h3>${esc(x.title)}</h3><div class="m">${esc(group==="subject"?x.speaker:x.subject)} · ${esc(x.date||"")}</div><div class="m" style="margin-top:6px">${esc((x.summary||"").slice(0,120))}${(x.summary||"").length>120?"…":""}</div><span class="chip">${(x.deck&&x.deck.slides||[]).length} slides</span><span class="chip p">${esc(x.lang||"English")}</span></button>`).join("")}</div></div>`).join("")}</section></div>`;
+  const qi=$("#q");qi.oninput=()=>{q=qi.value.trim().toLowerCase();const pos=qi.selectionStart;vLib(A);const n=$("#q");n.focus();n.setSelectionRange(pos,pos)}}
+function splitPage(raw){const lines=String(raw).replace(/\r/g,"").split("\n").map(s=>s.trim()).filter(Boolean);const ts=/^((\d{1,2}):)?(\d{1,2}):(\d{2})$/;const tsIn=/^((\d{1,2}):)?(\d{1,2}):(\d{2})\s+\S/;
+  const nTs=lines.filter(l=>ts.test(l)||tsIn.test(l)).length;if(nTs<5)return {page:"",tr:raw};const tr=[],page=[];let after=99;
+  for(const l of lines){if(ts.test(l)){tr.push(l);after=0;continue}if(tsIn.test(l)){tr.push(l);after=0;continue}if(after<2&&!/^\d+ (seconds?|minutes?|hours?)/i.test(l)){tr.push(l);after++;continue}after=99;page.push(l)}
+  return {page:page.join("\n"),tr:tr.join("\n")}}
+function vNew(A){A.innerHTML=`<h2 style="font-size:36px;margin-bottom:6px">New lecture</h2><p style="color:var(--mut);margin-top:0;max-width:820px">Paste the YouTube link. Gemini watches the video, writes the transcript, finds the title, speaker, date and subject, and the studio builds a detailed deck. You can edit everything afterwards.</p>
+  <form class="form" id="nf"><div class="w"><label>YouTube link *</label><input id="nUrl" placeholder="https://www.youtube.com/watch?v=…" required></div>
+  <div><label>Slide language</label><select id="nLang"><option>English</option><option>Kannada</option><option>English + Kannada</option></select></div><div></div>
+  <div class="w"><div class="how">Ślokas are shown in Devanagari with transliteration, a translation in the slide language and a short Hindi meaning (हिंदी अर्थ). The video must be <b>public</b> (Gemini cannot open private or unlisted videos). Free keys can process up to 8 hours of YouTube video a day.</div></div>
+  <details class="w"><summary style="cursor:pointer;color:var(--mut)">Optional: correct the details or paste a transcript yourself</summary><div class="form" style="max-width:none;margin-top:10px">
+   <div class="w"><label>Title</label><input id="nTitle" placeholder="leave empty — taken from the video"></div><div><label>Speaker</label><input id="nSp" placeholder="taken from the video"></div><div><label>Subject</label><input id="nSb" list="sbl" placeholder="taken from the video"><datalist id="sbl">${SUBJECTS.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div>
+   <div class="w"><label>Transcript (only if Gemini can't watch this video — e.g. very long or private)</label><textarea id="nTr" style="min-height:140px" placeholder="YouTube › …more › Show transcript › copy all › paste here"></textarea></div></div></details>
+  <div class="w row"><button class="btn" id="nGo" type="submit" ${CFG.key?"":"disabled"}>Fetch &amp; build</button><span style="color:var(--mut);font-size:14px">${CFG.key?"Usually 2–5 minutes for a one-hour lecture · uses 1 Gemini request.":"Add your Gemini API key in Settings first."}</span></div>
+  <div class="w prog" id="nProg"></div></form>`;
+  $("#nf").onsubmit=async e=>{e.preventDefault();const url=$("#nUrl").value.trim();const id=ytId(url);if(!id){toast("That doesn't look like a YouTube link");return}
+    const b=$("#nGo");b.disabled=true;const P=$("#nProg");const say=m=>P.textContent=m;
+    try{let info={title:"",speaker:"",date:"",subject:"",paras:[]};const pasted=$("#nTr").value.trim();
+      if(pasted){const {tr}=splitPage(pasted);info.paras=parseTranscript(tr)}else info=await fetchFromYouTube("https://www.youtube.com/watch?v="+id,$("#nLang").value,say);
+      if(info.paras.reduce((a,p)=>a+p.x.length,0)<200)throw new Error("no transcript came back — open the optional section and paste the transcript");
+      const meta={title:$("#nTitle").value.trim()||info.title||"Lecture",speaker:$("#nSp").value.trim()||info.speaker||"Unknown speaker",subject:$("#nSb").value.trim()||info.subject||"Unsorted",date:info.date||today(),lang:$("#nLang").value,yt:id,created:Date.now()};
+      say(`Got “${meta.title}” — ${meta.speaker}.${info.deck?"":" Building the slides…"}`);const deck=info.deck||await buildDeck(meta,info.paras,say);const lid=newId();
+      ST.pend[lid]=info.paras;await libRef.doc(lid).set({...meta,summary:deck.summary||"",deck});cur=ST.map.get(lid);curT=info.paras;curT.id=lid;view="lec";render();toast("Saved to "+meta.subject+" › "+meta.speaker)}
+    catch(err){say("Stopped: "+(err.message||err)+".");b.disabled=false}}}
+async function saveTranscript(id,paras){let txt=JSON.stringify(paras);while(txt.length>240000){paras=paras.slice(0,Math.floor(paras.length*.9));txt=JSON.stringify(paras)}await trRef(id).set({paras})}
+
+/* ---------- ask Claude for the deck ---------- */
+async function buildDeck(meta,paras,say){const full=trText(paras);let body=full;
+  if(full.length>70000){const parts=[];for(let i=0;i<full.length;i+=60000)parts.push(full.slice(i,i+62000));const notes=[];
+    for(let i=0;i<parts.length;i++){say(`Reading part ${i+1} of ${parts.length} of the lecture…`);const r=await sample(`You are helping a devotee prepare from an ISKCON lecture transcript. Make detailed study notes of THIS PART: every main point, story, example, analogy and question in the order spoken, each verse quoted or referred to (give its reference, e.g. BG 2.13 or SB 1.2.6, and the Sanskrit words if spoken), and keep the [m:ss] timestamp at the start of each point. Plain text, no preamble.\n\nTRANSCRIPT PART ${i+1}/${parts.length}:\n${parts[i]}`,{modelTier:"default"});notes.push(r.text)}
+    body="(Study notes made from the full transcript, in order)\n"+notes.join("\n\n")}
+  say("Writing the slide deck… (detailed, with verses and speaker notes)");
+  const lang=meta.lang;const prompt=`You prepare lecture slides for an ISKCON speaker from a lecture they watched. Build a DETAILED presentation that follows the lecture faithfully.
+
+Lecture: "${meta.title}" by ${meta.speaker}. Subject: ${meta.subject}.
+Slide language: ${lang}. ${lang==="English + Kannada"?"Write each heading in English, then the same heading in Kannada after ' / '; bullets in English with a short Kannada line under the key ones.":lang==="Kannada"?"Write headings, bullets and notes in Kannada (keep Sanskrit names in their usual form).":"Write in English, keeping Sanskrit terms with diacritics (Kṛṣṇa, bhakti, ātmā)."}
+
+Rules:
+- 18 to 35 slides. Start with a title slide, then an outline, then sections in the order of the lecture, each with point slides; include every story, example and analogy as a "story" slide; end with key takeaways and a "reflection" slide of 3–5 questions for the audience.
+- Verses: make a "verse" slide only for verses the speaker quotes or names. Give the reference, the Sanskrit in Devanagari, IAST transliteration, a translation in the slide language written in your own words, and a one-line Hindi meaning in Devanagari. If you are not sure of the exact Sanskrit text, leave "devanagari" and "transliteration" empty and say in the notes that it should be checked in the book. Do not copy published translations word for word.
+- "notes" on every slide: 3–6 sentences the speaker can say, with the explanation and the example from the lecture.
+- "t": the lecture second where this point starts, taken from the [m:ss] or [h:mm:ss] marks (convert to seconds); null if unknown.
+- Bullets short (max 14 words each), 3–6 per slide. Never invent quotes, numbers or stories that are not in the lecture.
+
+Return ONLY JSON:
+{"summary":"3-4 sentences on what the lecture teaches","slides":[{"type":"title|outline|section|points|verse|story|quote|takeaways|reflection","heading":"","kicker":"short label above the heading","bullets":[""],"quote":"","verse":{"ref":"","devanagari":"","transliteration":"","translation":"","hindi":""},"notes":"","t":0}]}
+
+TRANSCRIPT:
+${body}`;
+  const r=await sample.json(prompt,{modelTier:"complex"});const d=typeof r==="object"&&r&&r.slides?r:(r&&r.value)||r;
+  if(!d||!Array.isArray(d.slides)||!d.slides.length)throw new Error("Gemini did not return slides");
+  d.slides=normSlides(d.slides);d.made=Date.now();return {summary:String(d.summary||""),slides:d.slides,made:d.made}}
+function normSlides(arr){return (Array.isArray(arr)?arr:[]).slice(0,60).map(s=>({type:String(s.type||"points"),heading:String(s.heading||""),kicker:String(s.kicker||""),bullets:Array.isArray(s.bullets)?s.bullets.map(String).slice(0,8):[],quote:String(s.quote||""),verse:s.verse&&typeof s.verse==="object"?{ref:String(s.verse.ref||""),devanagari:String(s.verse.devanagari||""),transliteration:String(s.verse.transliteration||""),translation:String(s.verse.translation||""),hindi:String(s.verse.hindi||"")}:null,notes:String(s.notes||""),t:s.t!=null&&Number.isFinite(+s.t)?+s.t:null}))}
+const DECK_JSON=`{"summary":"3-4 sentences","slides":[{"type":"title|outline|section|points|verse|story|quote|takeaways|reflection","heading":"","kicker":"short label above the heading","bullets":[""],"quote":"","verse":{"ref":"","devanagari":"","transliteration":"","translation":"","hindi":""},"notes":"","t":null}]}`;
+const langRule=lang=>lang==="English + Kannada"?"Write each heading in English, then the same heading in Kannada after ' / '; bullets in English with a short Kannada line under the key ones.":lang==="Kannada"?"Write headings, bullets and notes in Kannada (keep Sanskrit names in their usual form).":"Write in English, keeping Sanskrit terms with diacritics (Kṛṣṇa, bhakti, ātmā).";
+const VERSE_RULE="Verse slides: reference, Sanskrit in Devanagari, IAST transliteration, a translation in the slide language written in your own words, and a one-line Hindi meaning in Devanagari. If you are not sure of the exact Sanskrit text, leave devanagari and transliteration empty and say in the notes that it should be checked in the book. Never copy published translations word for word.";
+function deckDigest(x,max){const S=(x.deck&&x.deck.slides)||[];return `### ${x.title} — ${x.speaker} (${x.subject}${x.date?", "+x.date:""})\n${x.summary||""}\n`+S.map(s=>"- "+[s.heading,(s.bullets||[]).join("; "),s.verse&&s.verse.ref?"verse "+s.verse.ref:"",s.notes?("notes: "+s.notes):""].filter(Boolean).join(" | ")).join("\n").slice(0,max||9000)}
+
+/* ---------- one slide ---------- */
+const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+const BGS={"":"Theme",saffron:"Indigo",lotus:"Violet",peacock:"Teal",light:"Light",dark:"Night"};
+const THEMES={temple:"Midnight blue",lotus:"Ocean teal",light:"Glacier light",classic:"Violet night"};
+function slideHTML(s,m,o={}){const E=!!o.edit;const ce=f=>E?` contenteditable="plaintext-only" data-f="${f}" spellcheck="true"`:"";
+  const th=(m.deck&&m.deck.theme)||"temple";const cls=`sl th-${th} ${s.bg?"bg-"+s.bg:""} sz-${s.size||"m"}`;
+  const k=(s.kicker||E)?`<div class="k"${ce("kicker")}>${E?esc(s.kicker):md(s.kicker)}</div>`:"";
+  const list=(arr,f)=>(arr&&arr.length)||E?`<ul${E?` contenteditable="true" data-f="${f}"`:""}>${(arr&&arr.length?arr:[""]).map(b=>`<li>${E?esc(b):md(b)}</li>`).join("")}</ul>`:"";
+  const isrc=s.img?(s.img.src||(s.img.id?"/_blob/"+encodeURIComponent(s.img.id):"")):"";const img=isrc&&/^(data:image\/|\/_blob\/)/.test(isrc)?`<img class="simg" src="${esc(isrc)}" alt="">`:"";
+  const L=s.layout||({title:"title",section:"section",verse:"verse",quote:"quote"}[s.type])||"points";
+  if(L==="title")return `<div class="${cls} title">${k}<h4${ce("heading")}>${E?esc(s.heading||m.title):md(s.heading||m.title)}</h4><div class="meta">${esc(m.speaker)} · ${esc(m.subject)}</div>${s.bullets&&s.bullets.length||E?list(s.bullets,"bullets"):""}${img}</div>`;
+  if(L==="section")return `<div class="${cls} section">${k||'<div class="k">Section</div>'}<h4${ce("heading")}>${E?esc(s.heading):md(s.heading)}</h4>${list(s.bullets,"bullets")}</div>`;
+  if(L==="verse"){const v=s.verse||{};return `<div class="${cls}"><div class="k"${ce("verse.ref")}>${esc(v.ref||(E?"":"Śloka"))}</div>${s.heading||E?`<h4 style="font-size:30px;margin-bottom:14px"${ce("heading")}>${esc(s.heading)}</h4>`:""}${v.devanagari||E?`<div class="dev"${ce("verse.devanagari")}>${esc(v.devanagari)}</div>`:""}${v.transliteration||E?`<div class="iast"${ce("verse.transliteration")}>${esc(v.transliteration)}</div>`:""}<div class="trn"${ce("verse.translation")}>${esc(v.translation)}</div>${v.hindi||E?`<div class="hin"${ce("verse.hindi")}>${esc(v.hindi)}</div>`:""}</div>`}
+  if(L==="quote")return `<div class="${cls}">${k}<div class="q"${ce("quote")}>${E?esc(s.quote):"“"+md(s.quote)+"”"}</div>${s.heading||E?`<p class="qh"${ce("heading")}>${esc(s.heading)}</p>`:""}</div>`;
+  if(L==="two")return `<div class="${cls}">${k}<h4${ce("heading")}>${E?esc(s.heading):md(s.heading)}</h4><div class="two"><div>${list(s.bullets,"bullets")}</div><div>${list(s.bullets2,"bullets2")}</div></div></div>`;
+  if(L==="image")return `<div class="${cls}">${k}<h4${ce("heading")}>${E?esc(s.heading):md(s.heading)}</h4><div class="two"><div>${list(s.bullets,"bullets")}</div><div class="imgbox">${img||(E?'<div class="ph">Paste or upload an image</div>':"")}</div></div></div>`;
+  if(L==="imagefull")return `<div class="${cls} full">${img||(E?'<div class="ph">Paste or upload an image</div>':"")}<div class="cap">${k}<h4${ce("heading")}>${E?esc(s.heading):md(s.heading)}</h4></div></div>`;
+  return `<div class="${cls}">${k}<h4${ce("heading")}>${E?esc(s.heading):md(s.heading)}</h4>${list(s.bullets,"bullets")}</div>`}
+
+/* ---------- slide editor ---------- */
+let ED=null;// {x, deck, i, undo:[], redo:[], dirty, saving}
+function openEditor(i){const x=cur;const deck=JSON.parse(JSON.stringify(x.deck||{slides:[]}));if(!deck.slides.length)deck.slides.push({type:"title",layout:"title",heading:x.title,bullets:[],notes:"",t:null});deck.theme=deck.theme||"temple";
+  ED={x,deck,i:Math.max(0,Math.min(i||0,deck.slides.length-1)),undo:[],redo:[],dirty:false,saving:false,last:JSON.stringify(deck)};view="edit";render();scrollTo(0,0)}
+const curS=()=>ED.deck.slides[ED.i];
+function snap(){const j=JSON.stringify(ED.deck);if(j===ED.last)return;ED.undo.push(ED.last);if(ED.undo.length>80)ED.undo.shift();ED.redo=[];ED.last=j;ED.dirty=true;edStatus();clearTimeout(snap.t);snap.t=setTimeout(()=>edSave(true),2500)}
+function edStatus(){const e=$("#edSt");if(!e)return;const n=JSON.stringify(ED.deck).length;e.textContent=ED.saving?"Saving…":ED.dirty?"Unsaved changes":"Saved ✓";e.style.color=n>230000?"var(--pink)":"";if(n>230000)e.textContent+=" · deck is near the size limit — remove some images"}
+async function edSave(auto){if(!ED||!ED.dirty||ED.saving)return;ED.saving=true;edStatus();try{await libRef.doc(ED.x.id).update({deck:ED.deck});cur={...cur,deck:JSON.parse(JSON.stringify(ED.deck))};ED.dirty=false}catch(e){toast("Not saved: "+(e.code||e.message))}finally{ED.saving=false;edStatus()}}
+function vEdit(A){const S=ED.deck.slides,s=curS(),x=ED.x;const m={...x,deck:ED.deck};const L=s.layout||({title:"title",section:"section",verse:"verse",quote:"quote"}[s.type])||"points";
+  A.innerHTML=`<div class="edbar"><button class="btn g" data-ex="back">‹ Done</button><b style="flex:1;min-width:120px">${esc(x.title)}</b><span id="edSt" style="font-size:14px;color:var(--mut)"></span>
+   <button class="btn g" data-ex="undo" ${ED.undo.length?"":"disabled"} title="Ctrl+Z">Undo</button><button class="btn g" data-ex="redo" ${ED.redo.length?"":"disabled"} title="Ctrl+Y">Redo</button>
+   <select id="edTheme" title="Deck theme">${Object.entries(THEMES).map(([k,v])=>`<option value="${k}" ${ED.deck.theme===k?"selected":""}>${v}</option>`).join("")}</select>
+   <button class="btn g" data-ex="save" title="Ctrl+S">Save</button><button class="btn pk" data-ex="present">Present</button>${DL?`<button class="btn" data-ex="pptx">Download .pptx</button>`:""}</div>
+  <div class="ed"><aside class="edl" id="edl">${S.map((z,i)=>`<div class="et ${i===ED.i?"on":""}" draggable="true" data-ei="${i}"><span>${i+1}</span><div class="mini"><div class="mw">${slideHTML(z,m)}</div></div></div>`).join("")}
+    <div class="row" style="margin-top:8px"><select id="edAdd" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:44px"><option value="">+ New slide…</option><option value="points">Points</option><option value="two">Two columns</option><option value="image">Text + image</option><option value="imagefull">Full image</option><option value="verse">Verse</option><option value="quote">Quote</option><option value="section">Section header</option><option value="title">Title</option></select></div></aside>
+   <section class="edc"><div class="stage2" id="stage2">${slideHTML(s,m,{edit:true})}</div><p class="hint">Click any text on the slide to edit it. In a list, press Enter for a new point. Paste text (each line becomes a point) or paste an image straight onto the slide. **double stars** make bold.</p>
+    <label class="nl">Speaker notes</label><textarea id="edNotes" class="ednotes">${esc(s.notes)}</textarea></section>
+   <aside class="edr"><label>Layout</label><select id="edLay">${[["points","Points"],["two","Two columns"],["image","Text + image"],["imagefull","Full image"],["verse","Verse"],["quote","Quote"],["section","Section header"],["title","Title"]].map(([k,v])=>`<option value="${k}" ${L===k?"selected":""}>${v}</option>`).join("")}</select>
+    <label>Text size</label><div class="seg2">${[["s","Small"],["m","Medium"],["l","Large"]].map(([k,v])=>`<button data-sz="${k}" class="${(s.size||"m")===k?"on":""}">${v}</button>`).join("")}</div>
+    <label>Background</label><div class="sw">${Object.entries(BGS).map(([k,v])=>`<button data-bg="${k}" class="b-${k||"def"} ${(s.bg||"")===k?"on":""}" title="${v}">${v}</button>`).join("")}</div>
+    <label>Image</label>${AS?`<div class="row"><button class="btn g" data-ex="img">Upload image</button>${s.img?`<button class="btn g" data-ex="noimg">Remove</button>`:""}</div>`:`<p class="hint">Images need the assets permission.</p>`}
+    <label>Video moment (seconds)</label><input id="edT" type="number" value="${s.t??""}" placeholder="e.g. 754">
+    <label>Slide</label><div class="row"><button class="btn g" data-ex="dup">Duplicate</button><button class="btn g" data-ex="up">↑</button><button class="btn g" data-ex="down">↓</button><button class="btn g" data-ex="del">Delete</button></div>
+    ${sample?`<label>Ask Gemini</label><div class="row"><select id="edAI" style="flex:1"><option value="">Improve this slide…</option><option value="simpler">Make it simpler</option><option value="detail">Add more detail</option><option value="example">Add an example from the lecture</option><option value="kannada">Translate to Kannada</option><option value="notes">Write fuller speaker notes</option></select></div>`:""}</aside></div>`;
+  edStatus();fitStage();
+  const st=$("#stage2");
+  st.oninput=e=>{const el=e.target.closest("[data-f]");if(!el)return;const f=el.dataset.f;const s=curS();
+    if(f==="bullets"||f==="bullets2")s[f]=[...el.querySelectorAll("li")].map(li=>li.innerText.trim()).filter(Boolean);
+    else if(f.startsWith("verse.")){s.verse=s.verse||{ref:"",devanagari:"",transliteration:"",translation:"",hindi:""};s.verse[f.slice(6)]=el.innerText.trim()}else s[f]=el.innerText.trim();
+    clearTimeout(st.t);st.t=setTimeout(()=>{snap();thumb(ED.i)},500)};
+  st.onpaste=async e=>{const files=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));if(files.length){e.preventDefault();await addImage(files[0]);return}
+    const txt=e.clipboardData&&e.clipboardData.getData("text/plain");if(txt==null)return;e.preventDefault();const ul=e.target.closest("ul[data-f]");const lines=txt.split(/\r?\n/).map(l=>l.replace(/^[\s•\-*\d.)]+/,"").trim()).filter(Boolean);
+    if(ul&&lines.length>1){const f=ul.dataset.f;const s=curS();const li=e.target.closest("li");const idx=li?[...ul.children].indexOf(li)+1:(s[f]||[]).length;s[f]=s[f]||[];s[f].splice(idx,0,...lines);snap();vEdit($("#app"))}else document.execCommand("insertText",false,lines.join(" "))};
+  $("#edNotes").oninput=e=>{curS().notes=e.target.value;clearTimeout(st.n);st.n=setTimeout(snap,600)};
+  $("#edT").onchange=e=>{curS().t=e.target.value===""?null:+e.target.value;snap()};
+  $("#edLay").onchange=e=>{const s=curS();s.layout=e.target.value;s.type={title:"title",section:"section",verse:"verse",quote:"quote"}[s.layout]||(s.type&&!["title","section","verse","quote"].includes(s.type)?s.type:"points");if(s.layout==="verse"&&!s.verse)s.verse={ref:"",devanagari:"",transliteration:"",translation:"",hindi:""};snap();vEdit(A)};
+  $("#edTheme").onchange=e=>{ED.deck.theme=e.target.value;snap();vEdit(A)};
+  $("#edAdd").onchange=e=>{const L2=e.target.value;if(!L2)return;const n={type:{title:"title",section:"section",verse:"verse",quote:"quote"}[L2]||"points",layout:L2,heading:"New slide",kicker:"",bullets:L2==="points"||L2==="two"||L2==="image"?["First point"]:[],bullets2:L2==="two"?["Second column point"]:[],quote:L2==="quote"?"Quote text":"",verse:L2==="verse"?{ref:"BG ",devanagari:"",transliteration:"",translation:"",hindi:""}:null,notes:"",t:null};ED.deck.slides.splice(ED.i+1,0,n);ED.i++;snap();vEdit(A)};
+  const ai=$("#edAI");if(ai)ai.onchange=async e=>{const k=e.target.value;if(!k)return;ai.disabled=true;const s=curS();const ask={simpler:"Rewrite this slide in simpler words for new comers.",detail:"Add more detail to this slide (still max 6 bullets, 14 words each).",example:"Add a fitting example or story from the lecture to this slide.",kannada:"Translate all text on this slide into Kannada (keep Sanskrit names; keep Devanagari verse as is).",notes:"Write fuller speaker notes (6-8 sentences) for this slide."}[k];
+    try{const ctx=ED.x.kind==="talk"?"":(curT&&curT.length?trText(curT).slice(0,40000):"");const r=await sample.json(`${ask} Return ONLY the slide as JSON with the same fields: ${JSON.stringify({type:s.type,layout:s.layout||"",kicker:s.kicker||"",heading:s.heading||"",bullets:s.bullets||[],bullets2:s.bullets2||[],quote:s.quote||"",verse:s.verse||null,notes:s.notes||"",t:s.t})}${ctx?"\n\nLECTURE TRANSCRIPT (for context):\n"+ctx:""}`,{modelTier:"default"});
+      const n=normSlides([r])[0];ED.deck.slides[ED.i]={...s,...n,layout:s.layout,img:s.img,bg:s.bg,size:s.size,bullets2:Array.isArray(r.bullets2)?r.bullets2.map(String):s.bullets2};snap();vEdit(A);toast("Slide updated — Undo if you prefer the old one")}catch(er){toast("Gemini could not do it: "+(er.code||er.message));ai.disabled=false}};
+  const edl=$("#edl");let drag=null;edl.ondragstart=e=>{const d=e.target.closest("[data-ei]");if(d)drag=+d.dataset.ei};edl.ondragover=e=>{e.preventDefault()};edl.ondrop=e=>{e.preventDefault();const d=e.target.closest("[data-ei]");if(drag==null||!d)return;const to=+d.dataset.ei;const S2=ED.deck.slides;const [mv]=S2.splice(drag,1);S2.splice(to,0,mv);ED.i=to;drag=null;snap();vEdit(A)}}
+function thumb(i){const el=document.querySelector(`.et[data-ei="${i}"] .mw`);if(el)el.innerHTML=slideHTML(ED.deck.slides[i],{...ED.x,deck:ED.deck})}
+function fitStage(){const st=$("#stage2");if(!st)return;const sl=st.firstElementChild;const sc=Math.min(st.clientWidth/960,1.2);sl.style.transform=`scale(${sc})`;st.style.height=(540*sc)+"px"}
+const fro=new ResizeObserver(()=>{if(view==="edit")fitStage()});fro.observe(document.body);
+async function addImage(file){if(!AS){toast("Images need the assets permission");return}toast("Adding image…");try{const blob=await shrink(file);const r=await AS.upload(blob);const s=curS();s.img={src:r.url};if(!["image","imagefull","title"].includes(s.layout||""))s.layout="image";snap();vEdit($("#app"));toast("Image added")}catch(e){toast("Image not added: "+(e.code||e.message))}}
+function shrink(file){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error("could not read image")),"image/jpeg",.85)};im.onerror=()=>rej(new Error("not an image"));im.src=URL.createObjectURL(file)})}
+async function exportPptx(){const btn=document.querySelector('[data-ex="pptx"]');if(btn){btn.disabled=true;btn.textContent="Preparing…"}
+  try{if(!window.PptxGenJS){await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js";sc.onload=ok;sc.onerror=()=>no(new Error("could not load the PowerPoint library"));document.head.append(sc)})}
+    const deck=ED?ED.deck:cur.deck,x=ED?ED.x:cur;const P=new PptxGenJS();P.layout="LAYOUT_WIDE";P.title=x.title;
+    const TH={temple:["111C44","FFFFFF","7DD3FC"],classic:["2E1F6B","FFFFFF","C4B5FD"],lotus:["0E7490","FFFFFF","CFFAFE"],light:["FFFFFF","14213D","4F46E5"]}[deck.theme||"temple"];const BG={saffron:"4F46E5",lotus:"7C3AED",peacock:"0E7490",light:"EEF5FF",dark:"060B16"};
+    const strip=s=>String(s||"").replace(/\*\*/g,"");const FS={s:.8,m:1,l:1.2};
+    for(const s of deck.slides){const sl=P.addSlide();const L=s.layout||({title:"title",section:"section",verse:"verse",quote:"quote"}[s.type])||"points";let bg=s.bg?BG[s.bg]:L==="title"?"4F46E5":L==="section"?"EEF5FF":TH[0];sl.background={color:bg};
+      const dark=!["EEF5FF","FFFFFF"].includes(bg);const ink=dark?"FFFFFF":"14213D",acc=dark?"7DD3FC":"4F46E5";const f=FS[s.size||"m"];
+      sl.addShape(P.ShapeType.rect,{x:0,y:7.3,w:13.33,h:.2,fill:{color:"22D3EE"}});
+      if(s.kicker||(L==="verse"&&s.verse&&s.verse.ref))sl.addText(strip(L==="verse"?s.verse.ref:s.kicker),{x:.7,y:.4,w:12,h:.4,fontSize:14,bold:true,color:acc,fontFace:"Calibri"});
+      if(L==="verse"){const v=s.verse||{};sl.addText([{text:v.devanagari||"",options:{fontSize:26*f,color:dark?"A5F3FC":"0E7490",fontFace:"Nirmala UI",breakLine:true}},{text:v.transliteration||"",options:{fontSize:16*f,italic:true,color:dark?"C7D2FE":"5B6B86",breakLine:true}},{text:v.translation||"",options:{fontSize:19*f,color:ink,breakLine:true}},{text:v.hindi||"",options:{fontSize:16*f,color:dark?"DDD6FE":"6D28D9",fontFace:"Nirmala UI"}}],{x:.7,y:1.2,w:12,h:5.6,valign:"top",paraSpaceAfter:8});if(s.heading)sl.addText(strip(s.heading),{x:.7,y:.75,w:12,h:.5,fontSize:22,color:ink,fontFace:"Georgia"})}
+      else if(L==="quote"){sl.addText("“"+strip(s.quote)+"”",{x:.9,y:1.4,w:11.5,h:3.6,fontSize:32*f,color:ink,fontFace:"Georgia",valign:"middle"});if(s.heading)sl.addText(strip(s.heading),{x:.9,y:5.2,w:11.5,h:.6,fontSize:18,color:acc})}
+      else{sl.addText(strip(s.heading),{x:.7,y:L==="title"||L==="section"?2.2:.8,w:12,h:L==="title"?1.4:1,fontSize:(L==="title"?44:L==="section"?40:32)*f,color:ink,fontFace:"Georgia",bold:false});
+        if(L==="title")sl.addText(x.speaker+" · "+x.subject,{x:.7,y:3.7,w:12,h:.6,fontSize:20,color:ink});
+        const bl=a=>(a||[]).map(b=>({text:strip(b),options:{bullet:true,breakLine:true}}));const w=["two","image"].includes(L)?5.9:12;
+        if((s.bullets||[]).length&&L!=="imagefull")sl.addText(bl(s.bullets),{x:.7,y:L==="section"?3.5:2,w,h:5,fontSize:22*f,color:ink,valign:"top",paraSpaceAfter:6});
+        if(L==="two"&&(s.bullets2||[]).length)sl.addText(bl(s.bullets2),{x:6.9,y:2,w:5.9,h:5,fontSize:22*f,color:ink,valign:"top",paraSpaceAfter:6})}
+      if(s.img&&s.img.src){try{const du=s.img.src;if(L==="imagefull")sl.addImage({data:du,x:0,y:0,w:13.33,h:7.3,sizing:{type:"cover",w:13.33,h:7.3}});else sl.addImage({data:du,x:6.9,y:1.9,w:5.9,h:4.9,sizing:{type:"contain",w:5.9,h:4.9}})}catch(e){}}
+      if(s.notes)sl.addNotes(s.notes)}
+    const blob=await P.write({outputType:"blob"});await DL.save({filename:(x.title||"Lecture").replace(/[\\/:*?"<>|]+/g," ").slice(0,80)+".pptx",data:blob});toast("PowerPoint ready")}
+  catch(e){toast("Could not make the .pptx: "+(e.code||e.message))}finally{if(btn){btn.disabled=false;btn.textContent="Download .pptx"}}}
+
+/* ---------- lecture page ---------- */
+async function vLec(A){const x=cur;const S=(x.deck&&x.deck.slides)||[];
+  A.innerHTML=`<div class="lhead"><div style="flex:1"><button class="btn g" data-v="lib">‹ Library</button><h2 style="margin-top:12px">${esc(x.title)}</h2>
+   <div style="color:var(--mut);margin-top:6px">${esc(x.speaker)} · ${esc(x.subject)} · ${esc(x.date||"")} · ${S.length} slides${x.yt?` · <a href="${ytUrl(x.yt)}" target="_blank" rel="noopener" style="color:var(--saf)">Watch on YouTube</a>`:x.kind==="talk"?" · prepared talk":""}</div></div>
+   <div class="row"><button class="btn pk" data-act="present" ${S.length?"":"disabled"}>Present</button>${sample?`<button class="btn g" data-act="regen">${S.length?"Rebuild deck":"Build deck"}</button>`:""}<button class="btn" data-act="edit">Edit slides</button>${DL&&S.length?`<button class="btn g" data-act="pptx">Download .pptx</button>`:""}<button class="btn g" data-act="copy">Copy outline</button><button class="btn g" data-act="editmeta">Edit details</button><button class="btn g" data-act="del">Delete</button></div></div>
+   ${x.summary?`<p style="font-size:18px;max-width:900px">${esc(x.summary)}</p>`:""}
+   ${sample?`<div class="tools"><b style="align-self:center;margin-right:4px">Study tools</b><button class="btn g" data-tool="ask">Ask about this lecture</button><button class="btn g" data-tool="share">WhatsApp summary</button><button class="btn g" data-tool="quiz">Quiz questions</button><button class="btn g" data-tool="short">10-minute version</button><button class="btn g" data-tool="addslide">Add a slide with Gemini</button><button class="btn g" data-tool="kids">Children's version</button></div><div id="toolOut"></div>`:""}
+   <div class="strip">${S.map((s,i)=>`<div class="thumb" data-s="${i}" title="${esc(s.heading)}"><div class="sl-wrap">${slideHTML(s,x)}</div><b>${i+1}</b></div>`).join("")||`<div class="empty" style="width:100%">No slides yet.</div>`}</div>
+   <div class="cols"><div class="box"><h3>Slides and speaker notes</h3><div id="sn">${S.map((s,i)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row" style="justify-content:space-between"><b>${i+1}. ${esc(s.heading||s.verse&&s.verse.ref||"")}</b><span>${s.t!=null&&x.yt?`<a href="${ytUrl(x.yt,s.t)}" target="_blank" rel="noopener" style="color:var(--saf);font-size:13px;margin-right:8px">▶ ${fmtT(s.t)}</a>`:""}<button class="btn g" style="padding:4px 12px;min-height:32px" data-ed="${i}">Edit</button></span></div><div style="color:var(--mut);font-size:15px;margin-top:4px">${esc(s.notes)}</div></div>`).join("")}</div></div>
+   <div class="box"><h3>Transcript</h3><div class="tr" id="trBox">Loading…</div></div></div>`;
+  document.querySelectorAll(".thumb .sl").forEach(e=>e.parentElement.style.cssText="transform:scale(.25);transform-origin:0 0;width:960px;height:540px");
+  if(x.kind==="talk"){const tb=$("#trBox");if(tb){tb.previousElementSibling.textContent="Sources";tb.innerHTML=(x.sources||[]).length?(x.sources||[]).map(s=>`<p>• ${esc(s)}</p>`).join(""):"Prepared from the topic."}return}
+  if(!curT||curT.id!==x.id){try{const d=await trRef(x.id).get();curT=d.exists?(d.data().paras||[]):[];curT.id=x.id}catch(e){curT=[];curT.id=x.id}}
+  const tb=$("#trBox");if(tb)tb.innerHTML=curT.length?curT.map(p=>`<p>${p.t!=null?`<a href="${ytUrl(x.yt,p.t)}" target="_blank" rel="noopener">${fmtT(p.t)}</a>`:""}${esc(p.x)}</p>`).join(""):"No transcript saved."}
+
+/* ---------- presenter ---------- */
+let pi=0;function present(i){pi=i||0;$("#pres").classList.add("on");drawP()}
+function drawP(){const S=cur.deck.slides;pi=Math.max(0,Math.min(S.length-1,pi));const st=$("#stage");st.innerHTML=slideHTML(S[pi],cur);const sl=st.firstElementChild;const sc=Math.min(st.clientWidth/960,st.clientHeight/540)*.96;sl.style.transform=`scale(${sc})`;sl.style.flex="none";
+  $("#pTitle").textContent=cur.title;$("#pNum").textContent=(pi+1)+" / "+S.length;$("#pNotesBox").textContent=S[pi].notes||"";$("#pYt").style.display=S[pi].t!=null&&cur.yt?"":"none"}
+$("#pPrev").onclick=()=>{pi--;drawP()};$("#pNext").onclick=()=>{pi++;drawP()};$("#pClose").onclick=()=>{$("#pres").classList.remove("on");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+$("#pNotes").onclick=()=>{$("#pNotesBox").classList.toggle("on");drawP()};$("#pFull").onclick=()=>{(document.fullscreenElement?document.exitFullscreen():$("#pres").requestFullscreen()).catch(()=>toast("Full screen is not allowed here"))};
+$("#pYt").onclick=()=>{const s=cur.deck.slides[pi];const a=document.createElement("a");a.href=ytUrl(cur.yt,s.t);a.target="_blank";a.rel="noopener";a.click()};
+document.addEventListener("keydown",e=>{if(view==="edit"&&ED&&!$("#pres").classList.contains("on")&&(e.ctrlKey||e.metaKey)){const k=e.key.toLowerCase();if(k==="s"){e.preventDefault();ED.dirty=true;edSave();toast("Saved")}else if(k==="z"&&!e.target.closest("[contenteditable],textarea,input")){e.preventDefault();document.querySelector('[data-ex="undo"]')?.click()}else if(k==="y"&&!e.target.closest("[contenteditable],textarea,input")){e.preventDefault();document.querySelector('[data-ex="redo"]')?.click()}}
+  if(!$("#pres").classList.contains("on"))return;if(["ArrowRight","PageDown"," "].includes(e.key)){pi++;drawP();e.preventDefault()}if(["ArrowLeft","PageUp"].includes(e.key)){pi--;drawP();e.preventDefault()}if(e.key==="Escape")$("#pClose").click();if(e.key==="n")$("#pNotes").click()});
+const pro=new ResizeObserver(()=>{if($("#pres").classList.contains("on"))drawP()});pro.observe($("#stage"));
+
+/* ---------- dialogs ---------- */
+function dlg(html){$("#dlgIn").innerHTML=html;$("#dlg").classList.add("on")}const closeDlg=()=>$("#dlg").classList.remove("on");
+$("#dlg").onclick=e=>{if(e.target.id==="dlg")closeDlg()};
+function editSlide(i){const s=cur.deck.slides[i];const v=s.verse||{};
+  dlg(`<h3 style="font-size:24px;margin-bottom:12px">Edit slide ${i+1}</h3><div class="form" style="max-width:none"><div><label>Type</label><select id="eT">${["title","outline","section","points","verse","story","quote","takeaways","reflection"].map(t=>`<option ${t===s.type?"selected":""}>${t}</option>`).join("")}</select></div><div><label>Label above heading</label><input id="eK" value="${esc(s.kicker)}"></div>
+   <div class="w"><label>Heading</label><input id="eH" value="${esc(s.heading)}"></div><div class="w"><label>Bullets (one per line)</label><textarea id="eB" style="min-height:120px">${esc((s.bullets||[]).join("\n"))}</textarea></div>
+   <div class="w"><label>Quote</label><input id="eQ" value="${esc(s.quote)}"></div>
+   <div><label>Verse reference</label><input id="eVr" value="${esc(v.ref)}"></div><div><label>Video second (t)</label><input id="eTs" type="number" value="${s.t??""}"></div>
+   <div class="w"><label>Sanskrit (Devanagari)</label><textarea id="eVd" style="min-height:70px;font-family:'Tiro Devanagari Sanskrit',serif;font-size:18px">${esc(v.devanagari)}</textarea></div>
+   <div class="w"><label>Transliteration</label><textarea id="eVi" style="min-height:60px">${esc(v.transliteration)}</textarea></div><div class="w"><label>Translation</label><textarea id="eVt" style="min-height:60px">${esc(v.translation)}</textarea></div><div class="w"><label>Hindi meaning</label><input id="eVh" value="${esc(v.hindi)}"></div>
+   <div class="w"><label>Speaker notes</label><textarea id="eN" style="min-height:110px">${esc(s.notes)}</textarea></div>
+   <div class="w row"><button class="btn" id="eOk">Save slide</button><button class="btn g" id="eUp">Move up</button><button class="btn g" id="eDel">Delete slide</button><button class="btn g" id="eX">Cancel</button></div></div>`);
+  $("#eX").onclick=closeDlg;
+  $("#eOk").onclick=()=>{const n={type:$("#eT").value,kicker:$("#eK").value,heading:$("#eH").value,bullets:$("#eB").value.split("\n").map(x=>x.trim()).filter(Boolean),quote:$("#eQ").value,verse:{ref:$("#eVr").value,devanagari:$("#eVd").value,transliteration:$("#eVi").value,translation:$("#eVt").value,hindi:$("#eVh").value},notes:$("#eN").value,t:$("#eTs").value===""?null:+$("#eTs").value};
+    const S=cur.deck.slides.slice();S[i]=n;saveDeck(S,"Slide saved")};
+  $("#eUp").onclick=()=>{if(!i)return;const S=cur.deck.slides.slice();[S[i-1],S[i]]=[S[i],S[i-1]];saveDeck(S,"Moved")};
+  $("#eDel").onclick=()=>{const S=cur.deck.slides.slice();S.splice(i,1);saveDeck(S,"Slide deleted")}}
+let saving=false;async function saveDeck(S,msg){if(saving)return;saving=true;try{const deck={...cur.deck,slides:S};await libRef.doc(cur.id).update({deck});cur={...cur,deck};closeDlg();render();toast(msg)}catch(e){toast("Not saved: "+(e.code||e.message))}finally{saving=false}}
+
+/* ---------- settings ---------- */
+function vSettings(A){A.innerHTML=`<h2 style="font-size:36px;margin-bottom:14px">Settings</h2><div class="cols"><div class="box"><h3>Gemini API key</h3>
+  <p style="margin-top:0">The app uses Google Gemini to watch YouTube lectures, write transcripts and build slides. A free key works for normal use.</p>
+  <ol style="padding-left:20px;margin-top:0"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--saf)">aistudio.google.com/apikey</a> and sign in with your Google account.</li><li>Click <b>Create API key</b> and copy it.</li><li>Paste it below and click <b>Save &amp; test</b>.</li></ol>
+  <div class="form" style="max-width:none;grid-template-columns:1fr"><div><label>API key</label><input id="sKey" type="password" value="${esc(CFG.key)}" placeholder="AIza…" autocomplete="off"></div>
+  <div><label>Model</label><select id="sMod">${[["gemini-3.8-flash","Gemini 3.8 Flash — best quality (recommended)"],["gemini-3.6-flash","Gemini 3.6 Flash"],["gemini-3.5-flash-lite","Gemini 3.5 Flash-Lite — fastest, much higher free daily limit"]].map(([k,v])=>`<option value="${k}" ${CFG.model===k?"selected":""}>${v}</option>`).join("")}${["gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite"].includes(CFG.model)?"":`<option value="${esc(CFG.model)}" selected>${esc(CFG.model)}</option>`}</select></div><div><label>Or type another model id</label><input id="sModX" placeholder="e.g. gemini-3.7-flash"></div>
+  <div class="row"><button class="btn" data-act="savekey">Save &amp; test</button><span id="sRes" style="font-size:14px;color:var(--mut)"></span></div>
+  <p style="font-size:13px;color:var(--mut);margin:0">Requests made today from this PC: <b>${usedToday()}</b>. A new lecture uses 1 request with Gemini 3.8 Flash (2 for very long lectures); each study tool uses 1. Free keys have a small daily limit for 3.8 Flash — if you reach it, switch to Flash-Lite or add billing in AI Studio.</p><p style="font-size:13px;color:var(--mut);margin:0">The key is kept only in this browser on this PC and is sent only to Google.</p></div></div>
+  <div class="box"><h3>Where lectures are saved</h3>${ST.base?`<p style="margin-top:0">Linked folder: <b>${esc(ST.root.name)}</b> › <b>Lecture Studio</b><br>Each lecture is one file in <i>Subject › Speaker</i>. Google Drive for desktop syncs it, so other PCs see it when they link the same folder.</p><div class="row"><button class="btn g" data-act="link">Change folder</button><button class="btn g" data-act="rescan">⟳ Reload from folder</button></div>`:ST.needPerm?`<p>Your Drive folder is linked but needs permission again.</p><button class="btn" data-act="allow">Allow access</button>`:`<p style="margin-top:0">Now: <b>this PC only</b> (inside the browser).</p><p>To keep them in Google Drive: install <a href="https://www.google.com/drive/download/" target="_blank" rel="noopener" style="color:var(--saf)">Google Drive for desktop</a>, then click below and choose a folder in <b>My Drive</b> (for example “Lectures”). The app makes a <b>Lecture Studio</b> folder inside it.</p><button class="btn" data-act="link">Link Google Drive folder</button>`}
+  <h3 style="margin-top:18px">Backup</h3><div class="row"><button class="btn g" data-act="export">Download backup</button><button class="btn g" data-act="import">Restore backup</button></div>
+  <p style="font-size:13px;color:var(--mut)">${L.length} lecture(s) · ${ST.verses.length} saved verse look-up(s)</p></div></div>`}
+const vidPart=url=>({fileData:{fileUri:url,mimeType:"video/*"}});
+const metaSpec=`"title":"the lecture title (from the title card/opening or what is announced; short and clear)","speaker":"the speaker as introduced (e.g. HH … Swami, HG … Prabhu), or empty","date":"YYYY-MM-DD if a date is said or shown, else empty","subject":"one of: ${SUBJECTS.join(", ")} — or a short new subject","language":"language spoken"`;
+const trSpec=`"transcript":[{"t":0,"text":"what is said, faithfully, in the spoken language; Sanskrit verses in IAST"}]`;
+function toParas(r){return (Array.isArray(r.transcript)?r.transcript:[]).map(s=>({t:Number.isFinite(+s.t)?+s.t:null,x:String(s.text||"").trim()})).filter(p=>p.x)}
+function toMeta(r){return {title:String(r.title||""),speaker:String(r.speaker||""),date:/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?r.date:"",subject:String(r.subject||""),language:String(r.language||"")}}
+async function fetchFromYouTube(url,lang,say){
+  say("Gemini 3.8 is watching the video — transcript, details and slides in one pass… (a one-hour lecture takes 2–5 minutes)");
+  try{const txt=await gem([{role:"user",parts:[vidPart(url),{text:`This is an ISKCON lecture on YouTube. Do three things and return ONLY JSON:
+1. Details: ${metaSpec}.
+2. ${trSpec} — cover the WHOLE lecture, one segment every 40–60 seconds, "t" = start second. Do not summarise or skip; leave out only music and kirtan without words.
+3. "deck": a detailed slide deck that follows the lecture faithfully: 18–35 slides — title, outline, sections in the order spoken, every story and example as a "story" slide, verse slides for verses the speaker quotes or names, key takeaways, and a reflection slide with 3–5 questions.
+   ${langRule(lang)} ${VERSE_RULE}
+   Every slide has "notes" (3–6 sentences the speaker can say) and "t" (the lecture second where the point starts). Bullets max 14 words, 3–6 per slide. Never invent quotes, numbers or stories.
+   "deck" shape: ${DECK_JSON}`}]}],{json:true,think:"medium"});
+    const r=parseLoose(txt);const paras=toParas(r);const deck=r.deck&&Array.isArray(r.deck.slides)?{summary:String(r.deck.summary||""),slides:normSlides(r.deck.slides),made:Date.now()}:null;
+    if(paras.length&&deck&&deck.slides.length)return {...toMeta(r),paras,deck}}
+  catch(e){if(!e.cut&&!/not valid JSON/.test(e.message))throw e}
+  say("Long lecture — taking it in two steps: first the transcript…");
+  const txt=await gem([{role:"user",parts:[vidPart(url),{text:`This is an ISKCON lecture on YouTube. Return ONLY JSON: {${metaSpec},${trSpec}}
+Transcript: cover the WHOLE lecture, one segment every 60 seconds, "t" = start second. Do not summarise or skip.`}]}],{json:true,think:"low"});
+  const r=parseLoose(txt);return {...toMeta(r),paras:toParas(r),deck:null}}
+
+/* ---------- study tools on a lecture ---------- */
+let chatLog=[],chatFor=null;
+function lecContext(x){const tr=curT&&curT.length?trText(curT):"";return `LECTURE: "${x.title}" by ${x.speaker}. Subject: ${x.subject}.\nSUMMARY: ${x.summary||""}\nSLIDES:\n${deckDigest(x,12000)}\n${tr?"TRANSCRIPT:\n"+tr.slice(0,60000):""}`}
+function outBox(title,text,extra){const o=$("#toolOut");o.innerHTML=`<div class="out"><div class="row" style="justify-content:space-between;margin-bottom:8px;white-space:normal"><b>${esc(title)}</b><span class="row"><button class="btn g" style="padding:4px 12px;min-height:34px" id="oCopy">Copy</button><button class="btn g" style="padding:4px 12px;min-height:34px" id="oX">Close</button></span></div><div id="oTxt"></div>${extra||""}</div>`;$("#oTxt").textContent=text;$("#oX").onclick=()=>o.innerHTML="";$("#oCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("#oTxt").textContent);toast("Copied")}catch(e){toast("Select the text and copy it")}}}
+async function runTool(k,btn){const x=cur;if(!curT&&x.kind!=="talk"){try{const d=await trRef(x.id).get();curT=d.exists?(d.data().paras||[]):[];curT.id=x.id}catch(e){curT=[]}}
+  const o=$("#toolOut");const busy=m=>{o.innerHTML=`<div class="out">${esc(m)}</div>`};
+  try{
+  if(k==="ask"){if(chatFor!==x.id){chatLog=[];chatFor=x.id}
+    o.innerHTML=`<div class="chat"><div class="log" id="cLog"></div><form id="cF"><input id="cIn" placeholder="e.g. What examples did he give for the soul? How can I explain this to new comers?" autocomplete="off"><button class="btn">Ask</button></form></div>`;
+    const draw=()=>{const lg=$("#cLog");lg.innerHTML=chatLog.length?chatLog.map(m=>`<div class="msg ${m.role==="user"?"u":"a"}">${esc(m.content)}</div>`).join(""):`<p style="color:var(--mut)">Ask anything about this lecture — explanations, examples, how to present a point, related verses. Answers stay with what the lecture says and say so when they go beyond it.</p>`;lg.scrollTop=lg.scrollHeight};draw();
+    $("#cF").onsubmit=async e=>{e.preventDefault();const q=$("#cIn").value.trim();if(!q)return;$("#cIn").value="";chatLog.push({role:"user",content:q});chatLog.push({role:"assistant",content:"…"});draw();
+      const msgs=[{role:"user",content:"You help an ISKCON speaker prepare. Answer from the lecture below first; if you add anything beyond it, say 'Beyond this lecture:'. Be warm, clear and concise. For verses give the reference; check Sanskrit against the book.\n\n"+lecContext(x)+"\n\nFirst question: "+chatLog[0].content},...chatLog.slice(1,-1)];
+      if(msgs.length>1){msgs[0].content=msgs[0].content}
+      try{const r=await sample(msgs.length>1?msgs:msgs[0].content,{cache:false,onText:({text})=>{chatLog[chatLog.length-1].content=text;draw()}});chatLog[chatLog.length-1].content=r.text}catch(er){chatLog[chatLog.length-1].content="Could not answer: "+(er.message||er.code)}draw()};$("#cIn").focus();return}
+  if(k==="share"){busy("Writing the summary…");const r=await sample(`Write a WhatsApp message (180-250 words) sharing the essence of this ISKCON lecture with a devotee group: a warm opening line, 4-6 key points as short lines starting with •, one verse reference with a one-line meaning, and a closing line inviting them to hear the full class (do not include links). Language: ${x.lang||"English"}. Plain text, no markdown headings.\n\n${lecContext(x)}`,{modelTier:"default"});outBox("WhatsApp summary",r.text+(x.yt?"\n\n"+ytUrl(x.yt):""));return}
+  if(k==="quiz"){busy("Writing quiz questions…");const r=await sample(`Write 8 quiz questions for an audience that heard this ISKCON lecture: 5 multiple-choice (A-D, answer marked), 3 short reflection questions. Only from what the lecture teaches. Language: ${x.lang||"English"}. Plain text.\n\n${lecContext(x)}`,{modelTier:"default"});outBox("Quiz and reflection questions",r.text);return}
+  if(k==="short"||k==="kids"){busy(k==="short"?"Making the 10-minute version…":"Making the children's version…");
+    const r=await sample.json(`${k==="short"?"Condense this ISKCON lecture into a 10-minute talk of 8-10 slides keeping the central message, the main verse and the best story.":"Turn this ISKCON lecture into a 15-minute talk for children aged 7-12: 8-10 slides, simple words, one story told vividly, one verse with a very simple meaning, an activity or question at the end."} ${langRule(x.lang)} ${VERSE_RULE} Speaker notes on every slide (3-5 sentences). Keep "t" (lecture second) where a point comes from, else null.\nReturn ONLY JSON: ${DECK_JSON}\n\n${lecContext(x)}`,{modelTier:"complex"});
+    const slides=normSlides(r&&r.slides);if(!slides.length)throw new Error("no slides returned");const id=newId();const n={title:x.title+(k==="short"?" (10-minute version)":" (children's version)"),speaker:x.speaker,subject:x.subject,date:x.date,lang:x.lang,yt:x.yt||"",kind:x.kind||"",sources:x.sources||[],created:Date.now(),summary:String(r.summary||x.summary||""),deck:{slides,made:Date.now()},from:x.id};
+    await libRef.doc(id).set(n);if(x.kind!=="talk"&&curT&&curT.length)await saveTranscript(id,curT);cur={id,...n};curT=null;render();toast("Saved as a new lecture in "+x.subject);return}
+  if(k==="addslide"){outBox("Add a slide","",`<div class="form" style="max-width:none;margin-top:6px;white-space:normal"><div class="w"><label>What should the slide cover?</label><input id="aWhat" placeholder="e.g. the story of Ajāmila mentioned at 23:10, or a practical tip for chanting"></div><div><label>Insert after slide</label><input id="aPos" type="number" min="0" max="${x.deck.slides.length}" value="${x.deck.slides.length}"></div><div class="row" style="align-self:end"><button class="btn" id="aGo">Write slide</button></div></div>`);$("#oCopy").style.display="none";
+    $("#aGo").onclick=async()=>{const w=$("#aWhat").value.trim();if(!w)return;$("#aGo").disabled=true;$("#aGo").textContent="Writing…";try{const r=await sample.json(`Write ONE slide for this ISKCON lecture deck about: ${w}. ${langRule(x.lang)} ${VERSE_RULE} Include speaker notes (3-6 sentences). Use only what the lecture says unless asked otherwise. Return ONLY JSON of one slide: {"type":"points|verse|story|quote","heading":"","kicker":"","bullets":[""],"quote":"","verse":{"ref":"","devanagari":"","transliteration":"","translation":"","hindi":""},"notes":"","t":null}\n\n${lecContext(x)}`,{modelTier:"default"});
+      const s=normSlides([r])[0];const S=x.deck.slides.slice();const pos=Math.max(0,Math.min(S.length,+$("#aPos").value||S.length));S.splice(pos,0,s);await saveDeck(S,"Slide added at "+(pos+1));$("#toolOut").innerHTML=""}catch(er){toast("Could not write: "+(er.message||er.code));$("#aGo").disabled=false;$("#aGo").textContent="Write slide"}};return}
+  }catch(er){o.innerHTML=`<div class="out">Could not finish: ${esc(er.message||er.code)}${er.code==="rate_limited"?" — wait a minute and try again.":""}</div>`}}
+
+/* ---------- prepare a new talk from a topic ---------- */
+const AUD=["Sunday feast congregation","New comers / guests","Youth & students","Children (7-12)","Bhakti-vṛkṣa / home group","Initiated devotees","Corporate / general public"];
+function scoreLec(x,words){const h=[x.title,x.subject,x.summary,((x.deck&&x.deck.slides)||[]).map(s=>s.heading+" "+(s.verse&&s.verse.ref||"")).join(" ")].join(" ").toLowerCase();return words.reduce((a,w)=>a+(h.includes(w)?1:0),0)}
+function vTalk(A){const sb=[...new Set([...SUBJECTS,...L.map(x=>x.subject).filter(Boolean)])];
+  A.innerHTML=`<h2 style="font-size:36px;margin-bottom:6px">Prepare a talk</h2><p style="color:var(--mut);margin-top:0">Give a topic and audience; Gemini builds a complete deck with verses, stories and speaker notes, drawing on lectures you choose from your library.</p>
+  <form class="form" id="tf"><div class="w"><label>Topic *</label><input id="tTop" placeholder="e.g. Why chant Hare Kṛṣṇa? / Lessons from Prahlāda Mahārāja / Gītā Jayantī talk" required></div>
+  <div><label>Audience</label><select id="tAud">${AUD.map(a=>`<option>${a}</option>`).join("")}</select></div><div><label>Length</label><select id="tLen"><option value="20">20 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></div>
+  <div><label>Subject (shelf)</label><input id="tSb" list="tsbl" placeholder="Choose or type" required><datalist id="tsbl">${sb.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div><div><label>Slide language</label><select id="tLang"><option>English</option><option>Kannada</option><option>English + Kannada</option></select></div>
+  <div><label>Speaker (shelf)</label><input id="tSp" value="My talks"></div><div><label>Date</label><input id="tDt" type="date" value="${today()}"></div>
+  <div class="w"><label>Verses to include (optional)</label><input id="tVer" placeholder="e.g. BG 9.34, SB 1.2.6"></div>
+  <div class="w"><label>Points, stories or emphasis (optional)</label><textarea id="tPts" style="min-height:90px" placeholder="e.g. include the story of Gajendra; end with a practical sādhana tip"></textarea></div>
+  <div class="w"><label>Use material from my lectures</label><div id="tPick"><p style="color:var(--mut);font-size:14px">Type a topic to see related lectures from your library.</p></div></div>
+  <div class="w row"><button class="btn" id="tGo" type="submit" ${sample?"":"disabled"}>Build the talk</button><span style="color:var(--mut);font-size:14px">${sample?"About a minute.":"Add your Gemini API key in Settings first."}</span></div><div class="w prog" id="tProg"></div></form>`;
+  const pick=()=>{const w=$("#tTop").value.toLowerCase().split(/[^a-zA-Zāīūṛṝḷṅñṭḍṇśṣṁḥ0-9.]+/).filter(s=>s.length>2);const R2=L.filter(x=>x.deck&&(x.deck.slides||[]).length).map(x=>({x,s:scoreLec(x,w)})).sort((a,b)=>b.s-a.s).slice(0,10);
+    $("#tPick").innerHTML=R2.length?R2.map(({x,s},i)=>`<label class="pick"><input type="checkbox" value="${esc(x.id)}" ${s>0&&i<4?"checked":""}><span><b>${esc(x.title)}</b><br><span style="color:var(--mut);font-size:13px">${esc(x.speaker)} · ${esc(x.subject)}${s?` · matches ${s}`:""}</span></span></label>`).join(""):`<p style="color:var(--mut);font-size:14px">No lectures in the library yet — the talk will be built from the topic alone.</p>`};
+  $("#tTop").oninput=()=>{clearTimeout(pick.h);pick.h=setTimeout(pick,300)};pick();
+  $("#tf").onsubmit=async e=>{e.preventDefault();const b=$("#tGo");b.disabled=true;const P=$("#tProg");const ids=[...document.querySelectorAll("#tPick input:checked")].map(i=>i.value);const src=L.filter(x=>ids.includes(x.id));
+    const meta={title:$("#tTop").value.trim(),speaker:$("#tSp").value.trim()||"My talks",subject:$("#tSb").value.trim(),date:$("#tDt").value,lang:$("#tLang").value,yt:"",kind:"talk",sources:src.map(x=>x.title+" — "+x.speaker),created:Date.now()};
+    const mins=+$("#tLen").value;P.textContent="Building the talk…";
+    try{const r=await sample.json(`You help an ISKCON speaker prepare a NEW talk.\nTopic: ${meta.title}\nAudience: ${$("#tAud").value}\nLength: ${mins} minutes (about ${Math.round(mins/2)+4} slides).\n${$("#tVer").value.trim()?"Verses to include: "+$("#tVer").value.trim()+"\n":""}${$("#tPts").value.trim()?"Speaker's wishes: "+$("#tPts").value.trim()+"\n":""}
+Structure: title slide, opening (a question or story that draws the audience in), outline, 3-4 sections with points, at least one story slide, the key verse(s), practical application for this audience, takeaways, reflection questions.
+${langRule(meta.lang)} ${VERSE_RULE}
+Speaker notes on every slide (4-7 sentences) the speaker can say. Base the talk on Śrīla Prabhupāda's teachings and standard Gauḍīya Vaiṣṇava understanding. ${src.length?"Use the speaker's own lecture material below where it fits, and mention in the notes which lecture an idea comes from.":""} Never invent quotes attributed to a person. "t" = null.
+Return ONLY JSON: ${DECK_JSON}
+${src.length?"\nMATERIAL FROM THE SPEAKER'S LIBRARY:\n"+src.map(x=>deckDigest(x,7000)).join("\n\n").slice(0,60000):""}`,{modelTier:"complex"});
+      const slides=normSlides(r&&r.slides);if(!slides.length)throw new Error("no slides returned");const id=newId();const n={...meta,summary:String(r.summary||""),deck:{slides,made:Date.now()}};await libRef.doc(id).set(n);cur={id,...n};curT=null;view="lec";render();scrollTo(0,0);toast("Talk saved to "+meta.subject+" · "+meta.speaker)}
+    catch(er){P.textContent="Stopped: "+(er.message||er.code)+". Try again.";b.disabled=false}}}
+
+/* ---------- verses: index from all decks + look up a verse ---------- */
+let VS=[],vsQ="",vsSub=false;
+function verseIndex(){const m={};L.forEach(x=>((x.deck&&x.deck.slides)||[]).forEach((s,i)=>{const v=s.verse;if(s.type!=="verse"||!v||!v.ref)return;const k=v.ref.toUpperCase().replace(/\s+/g," ").trim();const e=(m[k]??={ref:v.ref,v,uses:[]});if(!e.v.devanagari&&v.devanagari)e.v=v;e.uses.push({id:x.id,title:x.title,speaker:x.speaker,i})}));return Object.values(m).sort((a,b)=>a.ref.localeCompare(b.ref,undefined,{numeric:true}))}
+function vVerses(A){if(!vsSub&&db&&uid){vsSub=true;VERSES.onSnapshot(s=>{VS=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0));if(view==="verses")render()},()=>{})}
+  const idx=verseIndex().filter(e=>!vsQ||(e.ref+" "+e.v.translation+" "+e.v.transliteration).toLowerCase().includes(vsQ));
+  const card=(v,uses,saved)=>`<div class="vcard"><div class="row" style="justify-content:space-between"><h3 style="font-size:22px">${esc(v.ref)}</h3>${saved?`<button class="btn g" style="padding:4px 12px;min-height:34px" data-vdel="${esc(saved)}">Remove</button>`:""}</div>${v.devanagari?`<div class="dv">${esc(v.devanagari)}</div>`:""}${v.transliteration?`<div class="ia">${esc(v.transliteration)}</div>`:""}${v.words?`<p style="font-size:14px;color:var(--mut)">${esc(v.words)}</p>`:""}<p style="margin:8px 0 4px">${esc(v.translation)}</p>${v.hindi?`<p style="font-family:'Tiro Devanagari Sanskrit',serif;margin:0">${esc(v.hindi)}</p>`:""}${v.kannada?`<p style="margin:4px 0 0">${esc(v.kannada)}</p>`:""}${(v.points||[]).length?`<ul>${v.points.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:""}${uses?`<div style="font-size:13px;color:var(--mut);margin-top:6px">Used in: ${uses.map(u=>`<a href="#" data-o="${esc(u.id)}" style="color:var(--saf)">${esc(u.title)}</a>`).join(" · ")}</div>`:""}</div>`;
+  A.innerHTML=`<h2 style="font-size:36px;margin-bottom:6px">Verses</h2><p style="color:var(--mut);margin-top:0">Every śloka used in your decks, and a look-up for any verse. Always check the Sanskrit against the book before presenting.</p>
+  <div class="cols"><div><input class="search" id="vq" placeholder="Search reference, words or meaning (e.g. BG 2.13, ātmā)" value="${esc(vsQ)}">${idx.length?idx.map(e=>card(e.v,e.uses)).join(""):`<p class="empty">No verse slides in your library yet.</p>`}</div>
+  <div><div class="box" style="margin-bottom:14px"><h3>Look up a verse</h3><form class="form" id="vf" style="max-width:none;grid-template-columns:1fr"><div><label>Reference or first words</label><input id="vRef" placeholder="e.g. SB 1.2.6 or 'sarva-dharmān parityajya'" required></div><div><label>Meaning also in</label><select id="vL"><option>English + Hindi</option><option>English + Hindi + Kannada</option></select></div><div class="row"><button class="btn" id="vGo" ${sample?"":"disabled"}>Look up</button></div></form></div>
+  <h3 style="font-size:22px;margin:4px 0 10px">Saved look-ups</h3>${VS.length?VS.map(v=>card(v,null,v.id)).join(""):`<p style="color:var(--mut)">None yet.</p>`}</div></div>`;
+  const qi=$("#vq");qi.oninput=()=>{vsQ=qi.value.trim().toLowerCase();const pos=qi.selectionStart;vVerses(A);const n=$("#vq");n.focus();n.setSelectionRange(pos,pos)};
+  $("#vf").onsubmit=async e=>{e.preventDefault();const b=$("#vGo");b.disabled=true;b.textContent="Looking up…";try{const r=await sample.json(`Give the verse "${$("#vRef").value.trim()}" from the Vaiṣṇava scriptures (Bhagavad-gītā, Śrīmad-Bhāgavatam, Caitanya-caritāmṛta, Upaniṣads, etc.). Return ONLY JSON: {"ref":"BG 2.13","devanagari":"","transliteration":"IAST","words":"short word-for-word meanings","translation":"English translation in your own words (not a published translation word for word)","hindi":"Hindi meaning in Devanagari","kannada":"${$("#vL").value.includes("Kannada")?"Kannada meaning":""}","points":["3-5 points a speaker can make from this verse, in line with Śrīla Prabhupāda's teachings"],"sure":true}. If you are not sure of the exact Sanskrit, set "sure": false and leave devanagari empty.`,{modelTier:"complex"});
+      const v={ref:String(r.ref||$("#vRef").value),devanagari:r.sure===false?"":String(r.devanagari||""),transliteration:r.sure===false?"":String(r.transliteration||""),words:String(r.words||""),translation:String(r.translation||""),hindi:String(r.hindi||""),kannada:String(r.kannada||""),points:Array.isArray(r.points)?r.points.map(String).slice(0,6):[],at:Date.now()};
+      await VERSES.doc().set(v);toast(r.sure===false?"Saved — Sanskrit left blank because Gemini was not sure; add it from the book":"Saved to your look-ups")}catch(er){toast("Could not look up: "+(er.message||er.code));b.disabled=false;b.textContent="Look up"}}}
+
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{const ex=e.target.closest("[data-ex],[data-ei],[data-sz],[data-bg]");if(ex&&view==="edit"&&ED){const d=ex.dataset,A=$("#app"),S=ED.deck.slides;
+    if(d.ei!=null){ED.i=+d.ei;vEdit(A);return}if(d.sz){curS().size=d.sz;snap();vEdit(A);return}if(d.bg!=null){curS().bg=d.bg;snap();vEdit(A);return}
+    const k=d.ex;if(k==="back"){await edSave();cur={...cur,deck:JSON.parse(JSON.stringify(ED.deck))};ED=null;view="lec";render();return}
+    if(k==="save"){ED.dirty=true;await edSave();toast("Saved");return}if(k==="present"){await edSave();cur={...cur,deck:JSON.parse(JSON.stringify(ED.deck))};present(ED.i);return}if(k==="pptx"){await edSave();exportPptx();return}
+    if(k==="undo"&&ED.undo.length){ED.redo.push(ED.last);ED.last=ED.undo.pop();ED.deck=JSON.parse(ED.last);ED.i=Math.min(ED.i,ED.deck.slides.length-1);ED.dirty=true;vEdit(A);clearTimeout(snap.t);snap.t=setTimeout(()=>edSave(true),2500);return}
+    if(k==="redo"&&ED.redo.length){ED.undo.push(ED.last);ED.last=ED.redo.pop();ED.deck=JSON.parse(ED.last);ED.i=Math.min(ED.i,ED.deck.slides.length-1);ED.dirty=true;vEdit(A);clearTimeout(snap.t);snap.t=setTimeout(()=>edSave(true),2500);return}
+    if(k==="dup"){S.splice(ED.i+1,0,JSON.parse(JSON.stringify(curS())));ED.i++;snap();vEdit(A);return}
+    if(k==="del"){if(S.length<2){toast("A deck needs at least one slide");return}S.splice(ED.i,1);ED.i=Math.min(ED.i,S.length-1);snap();vEdit(A);toast("Slide deleted — Undo brings it back");return}
+    if(k==="up"&&ED.i>0){[S[ED.i-1],S[ED.i]]=[S[ED.i],S[ED.i-1]];ED.i--;snap();vEdit(A);return}if(k==="down"&&ED.i<S.length-1){[S[ED.i+1],S[ED.i]]=[S[ED.i],S[ED.i+1]];ED.i++;snap();vEdit(A);return}
+    if(k==="img"){const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>i.files[0]&&addImage(i.files[0]);i.click();return}if(k==="noimg"){delete curS().img;snap();vEdit(A);return}
+    return}
+  const t=e.target.closest("[data-v],[data-g],[data-f],[data-o],[data-act],[data-s],[data-ed],[data-tool],[data-vdel]");if(!t)return;const d=t.dataset;
+  if(d.tool){runTool(d.tool,t);return}if(d.vdel){e.preventDefault();try{await VERSES.doc(d.vdel).delete();toast("Removed")}catch(er){toast("Not removed")}return}
+  if(d.o)e.preventDefault();
+  if(d.v){if(view==="edit"&&ED){await edSave();ED=null}view=d.v;if(view!=="lec")cur=null;render();scrollTo(0,0)}
+  else if(d.g){group=d.g;facet="";render()}else if(d.f!=null&&t.classList.contains("facet")){facet=d.f;render()}
+  else if(d.o){cur=L.find(x=>x.id===d.o);curT=null;view="lec";render();scrollTo(0,0)}
+  else if(d.s){present(+d.s)}else if(d.ed){openEditor(+d.ed)}
+  else if(d.act==="edit"){openEditor(0)}else if(d.act==="pptx"){exportPptx()}
+  else if(d.act==="allow"){allowFolder()}else if(d.act==="link"){linkFolder()}else if(d.act==="rescan"){await stLoad();toast("Reloaded from folder")}
+  else if(d.act==="savekey"){CFG.key=$("#sKey").value.trim();CFG.model=($("#sModX").value.trim()||$("#sMod").value);saveCfg();sample=CFG.key?SAMPLE:null;const r=$("#sRes");r.textContent="Testing…";try{await gem([{role:"user",parts:[{text:"Reply with the single word: ready"}]}]);r.textContent="✓ Key works";r.style.color="var(--saf)"}catch(er){r.textContent=er.message;r.style.color="var(--pink)"}}
+  else if(d.act==="export"){const blob=new Blob([JSON.stringify({app:"Lecture Studio",at:new Date().toISOString(),lectures:[...ST.map.values()],verses:ST.verses})],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Lecture_Studio_backup_"+today()+".json";a.click()}
+  else if(d.act==="import"){const i=document.createElement("input");i.type="file";i.accept=".json";i.onchange=async()=>{try{const o=JSON.parse(await i.files[0].text());let n=0;for(const x of o.lectures||[])if(x&&x.id){await stPut(x);n++}if(Array.isArray(o.verses)){const have=new Set(ST.verses.map(v=>v.id));ST.verses=[...ST.verses,...o.verses.filter(v=>!have.has(v.id))];await stVerses()}toast(n+" lecture(s) restored")}catch(er){toast("Not a Lecture Studio backup")}};i.click()}
+  else if(d.act==="present")present(0);
+  else if(d.act==="copy"){const S=cur.deck.slides||[];const txt=[cur.title,cur.speaker+" · "+cur.subject,"",...S.map((s,i)=>`${i+1}. ${s.heading||s.verse&&s.verse.ref||""}\n${(s.bullets||[]).map(b=>"   • "+b).join("\n")}${s.verse&&s.verse.ref?"\n   "+[s.verse.ref,s.verse.devanagari,s.verse.transliteration,s.verse.translation].filter(Boolean).join("\n   "):""}\n   Notes: ${s.notes}`)].join("\n");
+    try{await navigator.clipboard.writeText(txt);toast("Outline copied")}catch(x){dlg(`<h3>Copy the outline</h3><textarea style="width:100%;min-height:360px">${esc(txt)}</textarea><div class="row" style="margin-top:10px"><button class="btn g" onclick="document.getElementById('dlg').classList.remove('on')">Close</button></div>`)}}
+  else if(d.act==="regen"){if(cur.kind==="talk"){toast("Prepared talks are rebuilt from Prepare a talk");return}t.disabled=true;t.textContent="Building…";try{const paras=curT&&curT.length?curT:(await trRef(cur.id).get()).data().paras;const deck=await buildDeck(cur,paras,m=>t.textContent=m.slice(0,40)+"…");await libRef.doc(cur.id).update({deck,summary:deck.summary});cur={...cur,deck,summary:deck.summary};render();toast("Deck rebuilt")}catch(x){toast("Could not build: "+(x.message||x.code));t.disabled=false;t.textContent="Rebuild deck"}}
+  else if(d.act==="editmeta"){const x=cur;dlg(`<h3 style="font-size:24px;margin-bottom:12px">Edit details</h3><div class="form" style="max-width:none"><div class="w"><label>Title</label><input id="mT" value="${esc(x.title)}"></div><div><label>Speaker</label><input id="mS" value="${esc(x.speaker)}"></div><div><label>Subject</label><input id="mB" value="${esc(x.subject)}" list="sbl2"><datalist id="sbl2">${SUBJECTS.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div><div><label>Date</label><input id="mD" type="date" value="${esc(x.date)}"></div><div><label>YouTube link</label><input id="mY" value="${esc(ytUrl(x.yt))}"></div><div class="w row"><button class="btn" id="mOk">Save</button><button class="btn g" id="mX">Cancel</button></div></div>`);
+    $("#mX").onclick=closeDlg;$("#mOk").onclick=async()=>{const n={title:$("#mT").value.trim(),speaker:$("#mS").value.trim(),subject:$("#mB").value.trim(),date:$("#mD").value,yt:ytId($("#mY").value)||x.yt};try{await libRef.doc(x.id).update(n);cur={...cur,...n};closeDlg();render();toast("Saved")}catch(er){toast("Not saved: "+(er.code||er.message))}}}
+  else if(d.act==="del"){dlg(`<h3 style="font-size:24px">Delete “${esc(cur.title)}”?</h3><p>The deck and transcript are removed from your library.</p><div class="row"><button class="btn pk" id="dOk">Delete</button><button class="btn g" id="dX">Cancel</button></div>`);$("#dX").onclick=closeDlg;$("#dOk").onclick=async()=>{const id=cur.id;try{await libRef.doc(id).delete();await trRef(id).delete();closeDlg();cur=null;view="lib";render();toast("Deleted")}catch(er){toast("Not deleted: "+(er.code||er.message))}}}
+});
+boot();
+}
+</script>
+</body>
+</html>
